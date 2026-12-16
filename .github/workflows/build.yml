@@ -1,0 +1,472 @@
+name: Build Daniel Auto Refresh APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Project Files
+        run: |
+          mkdir -p app/src/main/java/com/daniel/autorefresh
+          mkdir -p app/src/main/res/layout app/src/main/res/xml app/src/main/res/values app/src/main/res/drawable
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "DanielAutoRefresh"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.0" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.daniel.autorefresh"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.daniel.autorefresh"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Daniel Auto Refresh"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service android:name=".FloatingControlService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
+                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Floating overlay controls" />
+                  </service>
+                  <service android:name=".AutoRefreshAccessibilityService" android:enabled="true" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
+                  </service>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/accessibility_service_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
+              android:canPerformGestures="true"
+              android:canRetrieveWindowContent="true"
+              android:description="@string/acc_desc"
+              android:notificationTimeout="100" />
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">Daniel Auto Refresh</string>
+              <string name="acc_desc">שירות רענון אוטומטי עבור GeeTaxi</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_target.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+              <solid android:color="#55D4AF37" />
+              <stroke android:width="3dp" android:color="#FFD700" />
+              <size android:width="48dp" android:height="48dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="match_parent"
+              android:background="#0B0B0D" android:layoutDirection="rtl" android:padding="20dp">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+                      android:text="Daniel Auto Refresh" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="20dp" />
+                  <Button android:id="@+id/btnOverlay" android:layout_width="match_parent" android:layout_height="54dp"
+                      android:text="1. אשר תצוגה מעל אפליקציות" android:layout_marginBottom="12dp" />
+                  <Button android:id="@+id/btnAcc" android:layout_width="match_parent" android:layout_height="54dp"
+                      android:text="2. הפעל שירות נגישות (Accessibility)" android:layout_marginBottom="16dp" />
+                  <TextView android:id="@+id/tvInterval" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="מרווח נבחר: 5 שניות" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
+                  <Spinner android:id="@+id/spinner" android:layout_width="match_parent" android:layout_height="48dp" android:background="#222226" android:layout_marginBottom="12dp" />
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
+                      <EditText android:id="@+id/etCustom" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                          android:hint="זמן מותאם (מינימום 3 שנ')" android:inputType="number" android:textColor="#FFFFFF" android:textColorHint="#888888" />
+                      <Button android:id="@+id/btnSaveCustom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="שמור" />
+                  </LinearLayout>
+                  <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
+                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף מעל GeeTaxi" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/layout_floating.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="rtl">
+              <LinearLayout android:id="@+id/miniBubble" android:layout_width="54dp" android:layout_height="54dp"
+                  android:background="#D4AF37" android:gravity="center" android:visibility="gone">
+                  <TextView android:id="@+id/tvMini" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="DR" android:textColor="#000000" android:textStyle="bold" android:textSize="16sp" />
+              </LinearLayout>
+              <LinearLayout android:id="@+id/fullPanel" android:layout_width="245dp" android:layout_height="wrap_content"
+                  android:background="#E6121215" android:orientation="vertical" android:padding="12dp">
+                  <LinearLayout android:id="@+id/dragBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                          android:text="Daniel Refresh" android:textColor="#D4AF37" android:textStyle="bold" android:textSize="14sp" />
+                      <Button android:id="@+id/btnMin" android:layout_width="36dp" android:layout_height="36dp" android:text="—" android:padding="0dp" />
+                      <Button android:id="@+id/btnClose" android:layout_width="36dp" android:layout_height="36dp" android:text="✕" android:padding="0dp" />
+                  </LinearLayout>
+                  <TextView android:id="@+id/tvAppState" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="ממתין ל-GeeTaxi..." android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp" />
+                  <TextView android:id="@+id/tvTimer" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="הבא בעוד: -- שנ'" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
+                  <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="לחיצות: 0 | זמן: 00:00" android:textColor="#FFFFFF" android:textSize="12sp" />
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                      <Button android:id="@+id/btnStart" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+                          android:backgroundTint="#2ECC71" android:text="START" android:textColor="#000000" android:textStyle="bold" />
+                      <Button android:id="@+id/btnStop" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+                          android:layout_marginStart="6dp" android:backgroundTint="#E74C3C" android:text="STOP" android:textColor="#FFFFFF" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
+                      <Button android:id="@+id/btnCal" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="כיול מיקום" android:textSize="11sp" />
+                      <Button android:id="@+id/btnTest" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="4dp" android:text="בדיקה" android:textSize="11sp" />
+                  </LinearLayout>
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+                      <Button android:id="@+id/btnMinus" android:layout_width="40dp" android:layout_height="36dp" android:text="-" />
+                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="5 שנ'" android:textColor="#FFFFFF" />
+                      <Button android:id="@+id/btnPlus" android:layout_width="40dp" android:layout_height="36dp" android:text="+" />
+                  </LinearLayout>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/Prefs.kt
+          package com.daniel.autorefresh
+          import android.content.Context
+
+          object Prefs {
+              private fun p(c: Context) = c.getSharedPreferences("dar_prefs", Context.MODE_PRIVATE)
+              fun getSec(c: Context) = p(c).getInt("sec", 5).coerceIn(3, 300)
+              fun setSec(c: Context, s: Int) = p(c).edit().putInt("sec", s.coerceIn(3, 300)).apply()
+              fun getX(c: Context) = p(c).getFloat("tx", 110f)
+              fun getY(c: Context) = p(c).getFloat("ty", 190f)
+              fun setTarget(c: Context, x: Float, y: Float) = p(c).edit().putFloat("tx", x).putFloat("ty", y).apply()
+              fun getPX(c: Context) = p(c).getInt("px", 40)
+              fun getPY(c: Context) = p(c).getInt("py", 350)
+              fun setPanel(c: Context, x: Int, y: Int) = p(c).edit().putInt("px", x).putInt("py", y).apply()
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/AutoRefreshAccessibilityService.kt
+          package com.daniel.autorefresh
+          import android.accessibilityservice.AccessibilityService
+          import android.accessibilityservice.GestureDescription
+          import android.graphics.Path
+          import android.view.accessibility.AccessibilityEvent
+
+          class AutoRefreshAccessibilityService : AccessibilityService() {
+              companion object {
+                  var instance: AutoRefreshAccessibilityService? = null
+                  @Volatile var fgPkg: String = ""
+                  fun isGeeTaxiFront(): Boolean {
+                      val p = fgPkg.lowercase()
+                      return p.contains("gett") || p.contains("geetaxi") || p.contains("gtaxi")
+                  }
+              }
+              override fun onServiceConnected() { super.onServiceConnected(); instance = this }
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+                  val pkg = e?.packageName?.toString() ?: return
+                  if (pkg != packageName && pkg != "com.android.systemui") fgPkg = pkg
+              }
+              override fun onInterrupt() { instance = null }
+              override fun onDestroy() { super.onDestroy(); instance = null }
+              fun tap(x: Float, y: Float, force: Boolean = false): Boolean {
+                  if (!force && !isGeeTaxiFront()) return false
+                  val path = Path().apply { moveTo(x, y) }
+                  val gesture = GestureDescription.Builder()
+                      .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L)).build()
+                  return dispatchGesture(gesture, null, null)
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/FloatingControlService.kt
+          package com.daniel.autorefresh
+          import android.annotation.SuppressLint
+          import android.app.*
+          import android.content.*
+          import android.graphics.PixelFormat
+          import android.os.*
+          import android.view.*
+          import android.widget.*
+          import androidx.core.app.NotificationCompat
+
+          class FloatingControlService : Service() {
+              private lateinit var wm: WindowManager
+              private lateinit var view: View
+              private lateinit var params: WindowManager.LayoutParams
+              private var targetView: ImageView? = null
+              private var targetParams: WindowManager.LayoutParams? = null
+              private var calibrating = false
+              private val handler = Handler(Looper.getMainLooper())
+              private var running = false
+              private var clicks = 0
+              private var totalSec = 0
+              private var remSec = 5
+
+              private val screenOff = object : BroadcastReceiver() {
+                  override fun onReceive(c: Context?, i: Intent?) {
+                      if (i?.action == Intent.ACTION_SCREEN_OFF && running) stopLoop("המסך נכבה - נעצר")
+                  }
+              }
+
+              private val loop = object : Runnable {
+                  override fun run() {
+                      if (!running) return
+                      val front = AutoRefreshAccessibilityService.isGeeTaxiFront()
+                      val tvState = view.findViewById<TextView>(R.id.tvAppState)
+                      if (front) {
+                          tvState.text = "GeeTaxi פעילה בחזית ✓"
+                          tvState.setTextColor(0xFF2ECC71.toInt())
+                      } else {
+                          tvState.text = "מושהה: פתח את GeeTaxi"
+                          tvState.setTextColor(0xFFE74C3C.toInt())
+                          view.findViewById<TextView>(R.id.tvTimer).text = "ממתין ל-GeeTaxi..."
+                          handler.postDelayed(this, 1000L)
+                          return
+                      }
+                      totalSec++
+                      remSec--
+                      if (remSec <= 0) {
+                          if (AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
+                          remSec = Prefs.getSec(this@FloatingControlService)
+                      }
+                      view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: $remSec שנ'"
+                      view.findViewById<TextView>(R.id.tvStats).text = String.format("לחיצות: %d | זמן: %02d:%02d", clicks, totalSec / 60, totalSec % 60)
+                      handler.postDelayed(this, 1000L)
+                  }
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              override fun onCreate() {
+                  super.onCreate()
+                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  val chId = "dar_ch"
+                  if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(chId, "Daniel Auto Refresh", NotificationManager.IMPORTANCE_LOW))
+                  startForeground(1, NotificationCompat.Builder(this, chId).setContentTitle("Daniel Auto Refresh").setContentText("פאנל צף פעיל").setSmallIcon(android.R.drawable.ic_popup_sync).build())
+
+                  view = LayoutInflater.from(this).inflate(R.layout.layout_floating, null)
+                  val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+                  params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+                      gravity = Gravity.TOP or Gravity.START; x = Prefs.getPX(this@FloatingControlService); y = Prefs.getPY(this@FloatingControlService)
+                  }
+                  wm.addView(view, params)
+
+                  val full = view.findViewById<LinearLayout>(R.id.fullPanel)
+                  val mini = view.findViewById<LinearLayout>(R.id.miniBubble)
+                  drag(view.findViewById(R.id.dragBar), params, view, true)
+                  drag(mini, params, view, true)
+
+                  view.findViewById<Button>(R.id.btnMin).setOnClickListener { full.visibility = View.GONE; mini.visibility = View.VISIBLE }
+                  mini.setOnClickListener { mini.visibility = View.GONE; full.visibility = View.VISIBLE }
+                  view.findViewById<Button>(R.id.btnClose).setOnClickListener { stopSelf() }
+                  view.findViewById<Button>(R.id.btnStart).setOnClickListener {
+                      if (AutoRefreshAccessibilityService.instance == null) { Toast.makeText(this, "הפעל שירות נגישות קודם", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                      if (calibrating) toggleCal()
+                      if (!running) { running = true; remSec = Prefs.getSec(this); view.findViewById<TextView>(R.id.tvMini).text = "ON"; handler.post(loop) }
+                  }
+                  view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
+                  view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
+                  view.findViewById<Button>(R.id.btnTest).setOnClickListener {
+                      val ok = AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this), Prefs.getY(this), true) ?: false
+                      Toast.makeText(this, if (ok) "לחיצת בדיקה בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
+                  }
+                  val tvRate = view.findViewById<TextView>(R.id.tvRate)
+                  tvRate.text = "${Prefs.getSec(this)} שנ'"
+                  view.findViewById<Button>(R.id.btnMinus).setOnClickListener { Prefs.setSec(this, Prefs.getSec(this) - 1); tvRate.text = "${Prefs.getSec(this)} שנ'" }
+                  view.findViewById<Button>(R.id.btnPlus).setOnClickListener { Prefs.setSec(this, Prefs.getSec(this) + 1); tvRate.text = "${Prefs.getSec(this)} שנ'" }
+                  registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+              }
+
+              private fun stopLoop(msg: String) {
+                  running = false; handler.removeCallbacks(loop)
+                  view.findViewById<TextView>(R.id.tvMini).text = "DR"
+                  view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: כבוי"
+                  Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun toggleCal() {
+                  val btn = view.findViewById<Button>(R.id.btnCal)
+                  if (!calibrating) {
+                      calibrating = true; btn.text = "שמור מיקום"
+                      val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+                      targetView = ImageView(this).apply { setImageResource(R.drawable.bg_target) }
+                      targetParams = WindowManager.LayoutParams(130, 130, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+                          gravity = Gravity.TOP or Gravity.START; x = (Prefs.getX(this@FloatingControlService) - 65).toInt(); y = (Prefs.getY(this@FloatingControlService) - 65).toInt()
+                      }
+                      wm.addView(targetView, targetParams)
+                      drag(targetView!!, targetParams!!, targetView!!, false)
+                      Toast.makeText(this, "גרור את העיגול מעל כפתור Refresh ולחץ שמור מיקום", Toast.LENGTH_LONG).show()
+                  } else {
+                      targetParams?.let { Prefs.setTarget(this, (it.x + 65).toFloat(), (it.y + 65).toFloat()) }
+                      targetView?.let { wm.removeView(it) }; targetView = null; targetParams = null; calibrating = false; btn.text = "כיול מיקום"
+                      Toast.makeText(this, "המיקום נשמר!", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun drag(v: View, lp: WindowManager.LayoutParams, root: View, save: Boolean) {
+                  var ix = 0; var iy = 0; var tx = 0f; var ty = 0f; var moved = false
+                  v.setOnTouchListener { target, e ->
+                      when (e.action) {
+                          MotionEvent.ACTION_DOWN -> { ix = lp.x; iy = lp.y; tx = e.rawX; ty = e.rawY; moved = false; true }
+                          MotionEvent.ACTION_MOVE -> {
+                              val dx = (e.rawX - tx).toInt(); val dy = (e.rawY - ty).toInt()
+                              if (kotlin.math.abs(dx) > 6 || kotlin.math.abs(dy) > 6) { moved = true; lp.x = ix + dx; lp.y = iy + dy; wm.updateViewLayout(root, lp) }
+                              true
+                          }
+                          MotionEvent.ACTION_UP -> { if (save) Prefs.setPanel(this, lp.x, lp.y); if (!moved) target.performClick(); true }
+                          else -> false
+                      }
+                  }
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy(); running = false; handler.removeCallbacks(loop); unregisterReceiver(screenOff)
+                  if (::view.isInitialized) wm.removeView(view); targetView?.let { wm.removeView(it) }
+              }
+              override fun onBind(i: Intent?): IBinder? = null
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/MainActivity.kt
+          package com.daniel.autorefresh
+          import android.Manifest
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.view.View
+          import android.widget.*
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
+
+          class MainActivity : AppCompatActivity() {
+              private val list = listOf(3, 4, 5, 7, 10, 15, 30)
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                  }
+                  val spinner = findViewById<Spinner>(R.id.spinner)
+                  spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, list.map { "$it שניות" })
+                  spinner.setSelection(list.indexOf(Prefs.getSec(this)).coerceAtLeast(0))
+                  spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                      override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { Prefs.setSec(this@MainActivity, list[pos]); updateUI() }
+                      override fun onNothingSelected(p: AdapterView<*>?) {}
+                  }
+                  findViewById<Button>(R.id.btnSaveCustom).setOnClickListener {
+                      val n = findViewById<EditText>(R.id.etCustom).text.toString().toIntOrNull()
+                      if (n == null || n < 3) Toast.makeText(this, "מינימום 3 שניות", Toast.LENGTH_SHORT).show()
+                      else { Prefs.setSec(this, n); updateUI() }
+                  }
+                  findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                  }
+                  findViewById<Button>(R.id.btnAcc).setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                  }
+                  findViewById<Button>(R.id.btnStartFloat).setOnClickListener {
+                      if (!Settings.canDrawOverlays(this) || AutoRefreshAccessibilityService.instance == null) {
+                          Toast.makeText(this, "אשר קודם את 2 ההרשאות למעלה", Toast.LENGTH_LONG).show(); return@setOnClickListener
+                      }
+                      val i = Intent(this, FloatingControlService::class.java)
+                      if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                      Toast.makeText(this, "הפאנל הצף הופעל!", Toast.LENGTH_SHORT).show()
+                  }
+              }
+              override fun onResume() { super.onResume(); updateUI() }
+              private fun updateUI() {
+                  findViewById<Button>(R.id.btnOverlay).text = if (Settings.canDrawOverlays(this)) "✓ תצוגה מעל אפליקציות מאושרת" else "1. אשר תצוגה מעל אפליקציות"
+                  findViewById<Button>(R.id.btnAcc).text = if (AutoRefreshAccessibilityService.instance != null) "✓ שירות נגישות פעיל" else "2. הפעל שירות נגישות (Accessibility)"
+                  findViewById<TextView>(R.id.tvInterval).text = "מרווח נבחר: ${Prefs.getSec(this)} שניות"
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: |
+          gradle wrapper --gradle-version 8.7
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanielAutoRefresh-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
