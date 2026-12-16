@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.daniel.autorefresh"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "1.2"
+                  versionCode = 4
+                  versionName = "1.3"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -116,10 +116,11 @@ jobs:
           cat << 'EOF' > app/src/main/res/xml/accessibility_service_config.xml
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:accessibilityEventTypes="typeAllMask"
               android:accessibilityFeedbackType="feedbackGeneric"
-              android:accessibilityFlags="flagDefault"
+              android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews"
               android:canPerformGestures="true"
+              android:canRetrieveWindowContent="true"
               android:description="@string/acc_desc"
               android:notificationTimeout="100" />
           EOF
@@ -127,17 +128,27 @@ jobs:
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">Daniel Auto Refresh</string>
-              <string name="acc_desc">שירות רענון אוטומטי לכל אפליקציה</string>
+              <string name="acc_desc">שירות רענון אוטומטי חכם</string>
           </resources>
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_target.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-              <solid android:color="#55D4AF37" />
-              <stroke android:width="3dp" android:color="#FFD700" />
-              <size android:width="48dp" android:height="48dp" />
-          </shape>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item>
+                  <shape android:shape="oval">
+                      <solid android:color="#44D4AF37" />
+                      <stroke android:width="3dp" android:color="#FFD700" />
+                      <size android:width="56dp" android:height="56dp" />
+                  </shape>
+              </item>
+              <item android:gravity="center">
+                  <shape android:shape="oval">
+                      <solid android:color="#FF2ECC71" />
+                      <size android:width="10dp" android:height="10dp" />
+                  </shape>
+              </item>
+          </layer-list>
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
@@ -215,8 +226,8 @@ jobs:
               private fun p(c: Context) = c.getSharedPreferences("dar_prefs", Context.MODE_PRIVATE)
               fun getSec(c: Context) = p(c).getInt("sec", 5).coerceIn(3, 300)
               fun setSec(c: Context, s: Int) = p(c).edit().putInt("sec", s.coerceIn(3, 300)).apply()
-              fun getX(c: Context) = p(c).getFloat("tx", 110f)
-              fun getY(c: Context) = p(c).getFloat("ty", 190f)
+              fun getX(c: Context) = p(c).getFloat("tx", 540f)
+              fun getY(c: Context) = p(c).getFloat("ty", 300f)
               fun setTarget(c: Context, x: Float, y: Float) = p(c).edit().putFloat("tx", x).putFloat("ty", y).apply()
               fun getPX(c: Context) = p(c).getInt("px", 40)
               fun getPY(c: Context) = p(c).getInt("py", 350)
@@ -229,7 +240,9 @@ jobs:
           import android.accessibilityservice.AccessibilityService
           import android.accessibilityservice.GestureDescription
           import android.graphics.Path
+          import android.graphics.Rect
           import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
 
           class AutoRefreshAccessibilityService : AccessibilityService() {
               companion object {
@@ -239,11 +252,43 @@ jobs:
               override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
               override fun onInterrupt() { instance = null }
               override fun onDestroy() { super.onDestroy(); instance = null }
-              fun tap(x: Float, y: Float): Boolean {
-                  val path = Path().apply { moveTo(x, y) }
+
+              fun smartClick(x: Float, y: Float): Boolean {
+                  var nodeClicked = false
+                  try {
+                      val root = rootInActiveWindow
+                      if (root != null) {
+                          nodeClicked = clickNodeAt(root, x.toInt(), y.toInt())
+                      }
+                  } catch (_: Exception) {}
+
+                  val path = Path().apply {
+                      moveTo(x, y)
+                      lineTo(x + 1f, y + 1f)
+                  }
                   val gesture = GestureDescription.Builder()
-                      .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L)).build()
-                  return dispatchGesture(gesture, null, null)
+                      .addStroke(GestureDescription.StrokeDescription(path, 0L, 140L)).build()
+                  val gestureSent = dispatchGesture(gesture, null, null)
+                  return nodeClicked || gestureSent
+              }
+
+              private fun clickNodeAt(node: AccessibilityNodeInfo?, x: Int, y: Int): Boolean {
+                  if (node == null) return false
+                  for (i in 0 until node.childCount) {
+                      if (clickNodeAt(node.getChild(i), x, y)) return true
+                  }
+                  val rect = Rect()
+                  node.getBoundsInScreen(rect)
+                  if (rect.contains(x, y)) {
+                      var curr: AccessibilityNodeInfo? = node
+                      while (curr != null) {
+                          if (curr.isClickable && curr.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                              return true
+                          }
+                          curr = curr.parent
+                      }
+                  }
+                  return false
               }
           }
           EOF
@@ -284,7 +329,7 @@ jobs:
                       totalSec++
                       remSec--
                       if (remSec <= 0) {
-                          if (AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
+                          if (AutoRefreshAccessibilityService.instance?.smartClick(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
                           remSec = Prefs.getSec(this@FloatingControlService)
                       }
                       view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: $remSec שנ'"
@@ -331,7 +376,7 @@ jobs:
                   view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
                   view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
                   view.findViewById<Button>(R.id.btnTest).setOnClickListener {
-                      val ok = AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this), Prefs.getY(this)) ?: false
+                      val ok = AutoRefreshAccessibilityService.instance?.smartClick(Prefs.getX(this), Prefs.getY(this)) ?: false
                       Toast.makeText(this, if (ok) "לחיצת בדיקה בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
                   }
                   val tvRate = view.findViewById<TextView>(R.id.tvRate)
@@ -357,14 +402,18 @@ jobs:
                       calibrating = true; btn.text = "שמור מיקום"
                       val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
                       targetView = ImageView(this).apply { setImageResource(R.drawable.bg_target) }
-                      targetParams = WindowManager.LayoutParams(130, 130, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.START; x = (Prefs.getX(this@FloatingControlService) - 65).toInt(); y = (Prefs.getY(this@FloatingControlService) - 65).toInt()
+                      targetParams = WindowManager.LayoutParams(140, 140, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+                          gravity = Gravity.TOP or Gravity.START; x = (Prefs.getX(this@FloatingControlService) - 70).toInt(); y = (Prefs.getY(this@FloatingControlService) - 70).toInt()
                       }
                       wm.addView(targetView, targetParams)
                       drag(targetView!!, targetParams!!, targetView!!, false)
-                      Toast.makeText(this, "גרור את העיגול מעל כפתור Refresh ולחץ שמור מיקום", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "מקם את הנקודה הירוקה במרכז כפתור הרענון ולחץ שמור מיקום", Toast.LENGTH_LONG).show()
                   } else {
-                      targetParams?.let { Prefs.setTarget(this, (it.x + 65).toFloat(), (it.y + 65).toFloat()) }
+                      targetParams?.let {
+                          val loc = IntArray(2)
+                          targetView?.getLocationOnScreen(loc)
+                          Prefs.setTarget(this, loc[0] + 70f, loc[1] + 70f)
+                      }
                       targetView?.let { wm.removeView(it) }; targetView = null; targetParams = null; calibrating = false; btn.text = "כיול מיקום"
                       Toast.makeText(this, "המיקום נשמר!", Toast.LENGTH_SHORT).show()
                   }
