@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.daniel.autorefresh"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 4
-                  versionName = "1.3"
+                  versionCode = 5
+                  versionName = "1.4"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -128,7 +128,7 @@ jobs:
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">Daniel Auto Refresh</string>
-              <string name="acc_desc">שירות רענון אוטומטי חכם</string>
+              <string name="acc_desc">שירות רענון אוטומטי מדויק (לחיצה בודדת)</string>
           </resources>
           EOF
 
@@ -164,11 +164,11 @@ jobs:
                   <Button android:id="@+id/btnAcc" android:layout_width="match_parent" android:layout_height="54dp"
                       android:text="2. הפעל שירות נגישות (Accessibility)" android:layout_marginBottom="16dp" />
                   <TextView android:id="@+id/tvInterval" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                      android:text="מרווח נבחר: 5 שניות" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
+                      android:text="מרווח נבחר: 3.3 שניות" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
                   <Spinner android:id="@+id/spinner" android:layout_width="match_parent" android:layout_height="48dp" android:background="#222226" android:layout_marginBottom="12dp" />
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
                       <EditText android:id="@+id/etCustom" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
-                          android:hint="זמן מותאם (מינימום 3 שנ')" android:inputType="number" android:textColor="#FFFFFF" android:textColorHint="#888888" />
+                          android:hint="זמן מדויק (לדוגמה: 3.3)" android:inputType="numberDecimal" android:textColor="#FFFFFF" android:textColorHint="#888888" />
                       <Button android:id="@+id/btnSaveCustom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="שמור" />
                   </LinearLayout>
                   <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
@@ -211,7 +211,7 @@ jobs:
                   </LinearLayout>
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
                       <Button android:id="@+id/btnMinus" android:layout_width="40dp" android:layout_height="36dp" android:text="-" />
-                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="5 שנ'" android:textColor="#FFFFFF" />
+                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="3.3 שנ'" android:textColor="#FFFFFF" />
                       <Button android:id="@+id/btnPlus" android:layout_width="40dp" android:layout_height="36dp" android:text="+" />
                   </LinearLayout>
               </LinearLayout>
@@ -221,11 +221,13 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/Prefs.kt
           package com.daniel.autorefresh
           import android.content.Context
+          import java.util.Locale
 
           object Prefs {
               private fun p(c: Context) = c.getSharedPreferences("dar_prefs", Context.MODE_PRIVATE)
-              fun getSec(c: Context) = p(c).getInt("sec", 5).coerceIn(3, 300)
-              fun setSec(c: Context, s: Int) = p(c).edit().putInt("sec", s.coerceIn(3, 300)).apply()
+              fun getMs(c: Context): Long = p(c).getLong("ms", 3300L).coerceIn(3000L, 300000L)
+              fun setMs(c: Context, ms: Long) = p(c).edit().putLong("ms", ms.coerceIn(3000L, 300000L)).apply()
+              fun fmtSec(ms: Long): String = String.format(Locale.US, "%.1f", ms / 1000.0)
               fun getX(c: Context) = p(c).getFloat("tx", 540f)
               fun getY(c: Context) = p(c).getFloat("ty", 300f)
               fun setTarget(c: Context, x: Float, y: Float) = p(c).edit().putFloat("tx", x).putFloat("ty", y).apply()
@@ -253,12 +255,11 @@ jobs:
               override fun onInterrupt() { instance = null }
               override fun onDestroy() { super.onDestroy(); instance = null }
 
-              fun smartClick(x: Float, y: Float): Boolean {
-                  var nodeClicked = false
+              fun singleClick(x: Float, y: Float): Boolean {
                   try {
                       val root = rootInActiveWindow
-                      if (root != null) {
-                          nodeClicked = clickNodeAt(root, x.toInt(), y.toInt())
+                      if (root != null && clickNodeAt(root, x.toInt(), y.toInt())) {
+                          return true
                       }
                   } catch (_: Exception) {}
 
@@ -267,9 +268,8 @@ jobs:
                       lineTo(x + 1f, y + 1f)
                   }
                   val gesture = GestureDescription.Builder()
-                      .addStroke(GestureDescription.StrokeDescription(path, 0L, 140L)).build()
-                  val gestureSent = dispatchGesture(gesture, null, null)
-                  return nodeClicked || gestureSent
+                      .addStroke(GestureDescription.StrokeDescription(path, 0L, 120L)).build()
+                  return dispatchGesture(gesture, null, null)
               }
 
               private fun clickNodeAt(node: AccessibilityNodeInfo?, x: Int, y: Int): Boolean {
@@ -303,6 +303,7 @@ jobs:
           import android.view.*
           import android.widget.*
           import androidx.core.app.NotificationCompat
+          import java.util.Locale
 
           class FloatingControlService : Service() {
               private lateinit var wm: WindowManager
@@ -314,8 +315,8 @@ jobs:
               private val handler = Handler(Looper.getMainLooper())
               private var running = false
               private var clicks = 0
-              private var totalSec = 0
-              private var remSec = 5
+              private var startTimeMs = 0L
+              private var remMs = 3300L
 
               private val screenOff = object : BroadcastReceiver() {
                   override fun onReceive(c: Context?, i: Intent?) {
@@ -326,15 +327,15 @@ jobs:
               private val loop = object : Runnable {
                   override fun run() {
                       if (!running) return
-                      totalSec++
-                      remSec--
-                      if (remSec <= 0) {
-                          if (AutoRefreshAccessibilityService.instance?.smartClick(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
-                          remSec = Prefs.getSec(this@FloatingControlService)
+                      remMs -= 100L
+                      if (remMs <= 0L) {
+                          if (AutoRefreshAccessibilityService.instance?.singleClick(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
+                          remMs = Prefs.getMs(this@FloatingControlService)
                       }
-                      view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: $remSec שנ'"
-                      view.findViewById<TextView>(R.id.tvStats).text = String.format("לחיצות: %d | זמן: %02d:%02d", clicks, totalSec / 60, totalSec % 60)
-                      handler.postDelayed(this, 1000L)
+                      val elapsedSec = ((SystemClock.elapsedRealtime() - startTimeMs) / 1000L).toInt()
+                      view.findViewById<TextView>(R.id.tvTimer).text = String.format(Locale.US, "הבא בעוד: %.1f שנ'", (remMs.coerceAtLeast(0L)) / 1000.0)
+                      view.findViewById<TextView>(R.id.tvStats).text = String.format(Locale.US, "לחיצות: %d | זמן: %02d:%02d", clicks, elapsedSec / 60, elapsedSec % 60)
+                      handler.postDelayed(this, 100L)
                   }
               }
 
@@ -366,9 +367,10 @@ jobs:
                       if (calibrating) toggleCal()
                       if (!running) {
                           running = true
-                          remSec = Prefs.getSec(this)
+                          startTimeMs = SystemClock.elapsedRealtime()
+                          remMs = Prefs.getMs(this)
                           view.findViewById<TextView>(R.id.tvMini).text = "ON"
-                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל ורץ ✓"
+                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (לחיצה בודדת) ✓"
                           view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFF2ECC71.toInt())
                           handler.post(loop)
                       }
@@ -376,13 +378,19 @@ jobs:
                   view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
                   view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
                   view.findViewById<Button>(R.id.btnTest).setOnClickListener {
-                      val ok = AutoRefreshAccessibilityService.instance?.smartClick(Prefs.getX(this), Prefs.getY(this)) ?: false
-                      Toast.makeText(this, if (ok) "לחיצת בדיקה בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
+                      val ok = AutoRefreshAccessibilityService.instance?.singleClick(Prefs.getX(this), Prefs.getY(this)) ?: false
+                      Toast.makeText(this, if (ok) "לחיצת בדיקה בודדת בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
                   }
                   val tvRate = view.findViewById<TextView>(R.id.tvRate)
-                  tvRate.text = "${Prefs.getSec(this)} שנ'"
-                  view.findViewById<Button>(R.id.btnMinus).setOnClickListener { Prefs.setSec(this, Prefs.getSec(this) - 1); tvRate.text = "${Prefs.getSec(this)} שנ'" }
-                  view.findViewById<Button>(R.id.btnPlus).setOnClickListener { Prefs.setSec(this, Prefs.getSec(this) + 1); tvRate.text = "${Prefs.getSec(this)} שנ'" }
+                  tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                  view.findViewById<Button>(R.id.btnMinus).setOnClickListener {
+                      Prefs.setMs(this, Prefs.getMs(this) - 100L)
+                      tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                  }
+                  view.findViewById<Button>(R.id.btnPlus).setOnClickListener {
+                      Prefs.setMs(this, Prefs.getMs(this) + 100L)
+                      tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                  }
                   registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
               }
 
@@ -460,7 +468,7 @@ jobs:
           import androidx.core.content.ContextCompat
 
           class MainActivity : AppCompatActivity() {
-              private val list = listOf(3, 4, 5, 7, 10, 15, 30)
+              private val listMs = listOf(3200L, 3300L, 3400L, 3500L, 4000L, 5000L, 10000L)
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
@@ -468,16 +476,17 @@ jobs:
                       ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
                   }
                   val spinner = findViewById<Spinner>(R.id.spinner)
-                  spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, list.map { "$it שניות" })
-                  spinner.setSelection(list.indexOf(Prefs.getSec(this)).coerceAtLeast(0))
+                  spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listMs.map { "${Prefs.fmtSec(it)} שניות" })
+                  val idx = listMs.indexOf(Prefs.getMs(this))
+                  if (idx >= 0) spinner.setSelection(idx)
                   spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                      override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { Prefs.setSec(this@MainActivity, list[pos]); updateUI() }
+                      override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { Prefs.setMs(this@MainActivity, listMs[pos]); updateUI() }
                       override fun onNothingSelected(p: AdapterView<*>?) {}
                   }
                   findViewById<Button>(R.id.btnSaveCustom).setOnClickListener {
-                      val n = findViewById<EditText>(R.id.etCustom).text.toString().toIntOrNull()
-                      if (n == null || n < 3) Toast.makeText(this, "מינימום 3 שניות", Toast.LENGTH_SHORT).show()
-                      else { Prefs.setSec(this, n); updateUI() }
+                      val raw = findViewById<EditText>(R.id.etCustom).text.toString().replace(",", ".").toDoubleOrNull()
+                      if (raw == null || raw < 3.0) Toast.makeText(this, "מינימום 3.0 שניות", Toast.LENGTH_SHORT).show()
+                      else { Prefs.setMs(this, (raw * 1000.0).toLong()); updateUI() }
                   }
                   findViewById<Button>(R.id.btnOverlay).setOnClickListener {
                       startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -498,7 +507,7 @@ jobs:
               private fun updateUI() {
                   findViewById<Button>(R.id.btnOverlay).text = if (Settings.canDrawOverlays(this)) "✓ תצוגה מעל אפליקציות מאושרת" else "1. אשר תצוגה מעל אפליקציות"
                   findViewById<Button>(R.id.btnAcc).text = if (AutoRefreshAccessibilityService.instance != null) "✓ שירות נגישות פעיל" else "2. הפעל שירות נגישות (Accessibility)"
-                  findViewById<TextView>(R.id.tvInterval).text = "מרווח נבחר: ${Prefs.getSec(this)} שניות"
+                  findViewById<TextView>(R.id.tvInterval).text = "מרווח נבחר: ${Prefs.fmtSec(Prefs.getMs(this))} שניות"
               }
           }
           EOF
