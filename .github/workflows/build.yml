@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.daniel.autorefresh"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 3
+                  versionName = "1.2"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -116,11 +116,10 @@ jobs:
           cat << 'EOF' > app/src/main/res/xml/accessibility_service_config.xml
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+              android:accessibilityEventTypes="typeWindowStateChanged"
               android:accessibilityFeedbackType="feedbackGeneric"
-              android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
+              android:accessibilityFlags="flagDefault"
               android:canPerformGestures="true"
-              android:canRetrieveWindowContent="true"
               android:description="@string/acc_desc"
               android:notificationTimeout="100" />
           EOF
@@ -128,7 +127,7 @@ jobs:
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">Daniel Auto Refresh</string>
-              <string name="acc_desc">שירות רענון אוטומטי עבור GeeTaxi</string>
+              <string name="acc_desc">שירות רענון אוטומטי לכל אפליקציה</string>
           </resources>
           EOF
 
@@ -162,7 +161,7 @@ jobs:
                       <Button android:id="@+id/btnSaveCustom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="שמור" />
                   </LinearLayout>
                   <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
-                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף מעל GeeTaxi" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
+                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
               </LinearLayout>
           </ScrollView>
           EOF
@@ -184,9 +183,9 @@ jobs:
                       <Button android:id="@+id/btnClose" android:layout_width="36dp" android:layout_height="36dp" android:text="✕" android:padding="0dp" />
                   </LinearLayout>
                   <TextView android:id="@+id/tvAppState" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="ממתין ל-GeeTaxi..." android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp" />
+                      android:text="מוכן להפעלה ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvTimer" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="הבא בעוד: -- שנ'" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
+                      android:text="הבא בעוד: כבוי" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:text="לחיצות: 0 | זמן: 00:00" android:textColor="#FFFFFF" android:textSize="12sp" />
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
@@ -235,21 +234,12 @@ jobs:
           class AutoRefreshAccessibilityService : AccessibilityService() {
               companion object {
                   var instance: AutoRefreshAccessibilityService? = null
-                  @Volatile var fgPkg: String = ""
-                  fun isGeeTaxiFront(): Boolean {
-                      val p = fgPkg.lowercase()
-                      return p.contains("gett") || p.contains("geetaxi") || p.contains("gtaxi")
-                  }
               }
               override fun onServiceConnected() { super.onServiceConnected(); instance = this }
-              override fun onAccessibilityEvent(e: AccessibilityEvent?) {
-                  val pkg = e?.packageName?.toString() ?: return
-                  if (pkg != packageName && pkg != "com.android.systemui") fgPkg = pkg
-              }
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
               override fun onInterrupt() { instance = null }
               override fun onDestroy() { super.onDestroy(); instance = null }
-              fun tap(x: Float, y: Float, force: Boolean = false): Boolean {
-                  if (!force && !isGeeTaxiFront()) return false
+              fun tap(x: Float, y: Float): Boolean {
                   val path = Path().apply { moveTo(x, y) }
                   val gesture = GestureDescription.Builder()
                       .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L)).build()
@@ -291,18 +281,6 @@ jobs:
               private val loop = object : Runnable {
                   override fun run() {
                       if (!running) return
-                      val front = AutoRefreshAccessibilityService.isGeeTaxiFront()
-                      val tvState = view.findViewById<TextView>(R.id.tvAppState)
-                      if (front) {
-                          tvState.text = "GeeTaxi פעילה בחזית ✓"
-                          tvState.setTextColor(0xFF2ECC71.toInt())
-                      } else {
-                          tvState.text = "מושהה: פתח את GeeTaxi"
-                          tvState.setTextColor(0xFFE74C3C.toInt())
-                          view.findViewById<TextView>(R.id.tvTimer).text = "ממתין ל-GeeTaxi..."
-                          handler.postDelayed(this, 1000L)
-                          return
-                      }
                       totalSec++
                       remSec--
                       if (remSec <= 0) {
@@ -341,12 +319,19 @@ jobs:
                   view.findViewById<Button>(R.id.btnStart).setOnClickListener {
                       if (AutoRefreshAccessibilityService.instance == null) { Toast.makeText(this, "הפעל שירות נגישות קודם", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
                       if (calibrating) toggleCal()
-                      if (!running) { running = true; remSec = Prefs.getSec(this); view.findViewById<TextView>(R.id.tvMini).text = "ON"; handler.post(loop) }
+                      if (!running) {
+                          running = true
+                          remSec = Prefs.getSec(this)
+                          view.findViewById<TextView>(R.id.tvMini).text = "ON"
+                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל ורץ ✓"
+                          view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFF2ECC71.toInt())
+                          handler.post(loop)
+                      }
                   }
                   view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
                   view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
                   view.findViewById<Button>(R.id.btnTest).setOnClickListener {
-                      val ok = AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this), Prefs.getY(this), true) ?: false
+                      val ok = AutoRefreshAccessibilityService.instance?.tap(Prefs.getX(this), Prefs.getY(this)) ?: false
                       Toast.makeText(this, if (ok) "לחיצת בדיקה בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
                   }
                   val tvRate = view.findViewById<TextView>(R.id.tvRate)
@@ -359,6 +344,8 @@ jobs:
               private fun stopLoop(msg: String) {
                   running = false; handler.removeCallbacks(loop)
                   view.findViewById<TextView>(R.id.tvMini).text = "DR"
+                  view.findViewById<TextView>(R.id.tvAppState).text = "מושהה"
+                  view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFFE74C3C.toInt())
                   view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: כבוי"
                   Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
               }
