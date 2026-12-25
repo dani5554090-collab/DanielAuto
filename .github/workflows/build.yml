@@ -1,4 +1,4 @@
-name: Build Daniel Auto Refresh v2.0 (Shizuku)
+name: Build Daniel Auto Refresh v2.1 (Shizuku Random 6-7s)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.daniel.autorefresh"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 8
-                  versionName = "2.0"
+                  versionCode = 9
+                  versionName = "2.1"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -147,21 +147,17 @@ jobs:
               android:background="#0B0B0D" android:layoutDirection="rtl" android:padding="20dp">
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="Daniel Auto Refresh v2.0" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="4dp" />
+                      android:text="Daniel Auto Refresh v2.1" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="4dp" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="Shizuku System Tap Edition" android:textColor="#2ECC71" android:textSize="13sp" android:layout_marginBottom="20dp" />
+                      android:text="Shizuku • מצב אקראי אנושי (6.0–7.0 שנ')" android:textColor="#2ECC71" android:textSize="13sp" android:layout_marginBottom="20dp" />
                   <Button android:id="@+id/btnOverlay" android:layout_width="match_parent" android:layout_height="54dp"
                       android:text="1. אשר תצוגה מעל אפליקציות" android:layout_marginBottom="12dp" />
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="54dp"
                       android:text="2. אשר גישת Shizuku" android:layout_marginBottom="16dp" />
                   <TextView android:id="@+id/tvInterval" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                      android:text="מרווח נבחר: 3.3 שניות" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
-                  <Spinner android:id="@+id/spinner" android:layout_width="match_parent" android:layout_height="48dp" android:background="#222226" android:layout_marginBottom="12dp" />
-                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
-                      <EditText android:id="@+id/etCustom" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
-                          android:hint="זמן מדויק (לדוגמה: 3.3)" android:inputType="numberDecimal" android:textColor="#FFFFFF" android:textColorHint="#888888" />
-                      <Button android:id="@+id/btnSaveCustom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="שמור" />
-                  </LinearLayout>
+                      android:text="טווח רענון פעיל: 6.0 – 7.0 שניות (אקראי)" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="בכל לחיצה נבחר זמן אקראי אחר בין המינימום למקסימום (לדוגמה: 6.04, 6.72, 6.18...)" android:textColor="#AAAAAA" android:textSize="13sp" android:layout_marginBottom="20dp" />
                   <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
                       android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף (Shizuku)" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
               </LinearLayout>
@@ -176,16 +172,16 @@ jobs:
                   <TextView android:id="@+id/tvMini" android:layout_width="wrap_content" android:layout_height="wrap_content"
                       android:text="DR" android:textColor="#000000" android:textStyle="bold" android:textSize="16sp" />
               </LinearLayout>
-              <LinearLayout android:id="@+id/fullPanel" android:layout_width="250dp" android:layout_height="wrap_content"
+              <LinearLayout android:id="@+id/fullPanel" android:layout_width="255dp" android:layout_height="wrap_content"
                   android:background="#E6121215" android:orientation="vertical" android:padding="12dp">
                   <LinearLayout android:id="@+id/dragBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                       <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                          android:text="Daniel v2.0 (Shizuku)" android:textColor="#D4AF37" android:textStyle="bold" android:textSize="13sp" />
+                          android:text="Daniel v2.1 (Shizuku)" android:textColor="#D4AF37" android:textStyle="bold" android:textSize="13sp" />
                       <Button android:id="@+id/btnMin" android:layout_width="36dp" android:layout_height="36dp" android:text="—" android:padding="0dp" />
                       <Button android:id="@+id/btnClose" android:layout_width="36dp" android:layout_height="36dp" android:text="✕" android:padding="0dp" />
                   </LinearLayout>
                   <TextView android:id="@+id/tvAppState" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="מוכן (מגע מערכת שקוף) ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
+                      android:text="מוכן (אקראי 6.0–7.0 שנ') ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvTimer" android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:text="הבא בעוד: כבוי" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -209,7 +205,7 @@ jobs:
                   </LinearLayout>
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
                       <Button android:id="@+id/btnMinus" android:layout_width="40dp" android:layout_height="36dp" android:text="-" />
-                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="3.3 שנ'" android:textColor="#FFFFFF" />
+                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="6.0–7.0 שנ'" android:textColor="#FFFFFF" android:textSize="12sp" />
                       <Button android:id="@+id/btnPlus" android:layout_width="40dp" android:layout_height="36dp" android:text="+" />
                   </LinearLayout>
               </LinearLayout>
@@ -220,12 +216,20 @@ jobs:
           package com.daniel.autorefresh
           import android.content.Context
           import java.util.Locale
+          import kotlin.random.Random
 
           object Prefs {
               private fun p(c: Context) = c.getSharedPreferences("dar_prefs", Context.MODE_PRIVATE)
-              fun getMs(c: Context): Long = p(c).getLong("ms", 3300L).coerceIn(3000L, 300000L)
-              fun setMs(c: Context, ms: Long) = p(c).edit().putLong("ms", ms.coerceIn(3000L, 300000L)).apply()
-              fun fmtSec(ms: Long): String = String.format(Locale.US, "%.1f", ms / 1000.0)
+              fun getMinMs(c: Context): Long = p(c).getLong("min_ms", 6000L).coerceIn(3000L, 60000L)
+              fun setMinMs(c: Context, ms: Long) = p(c).edit().putLong("min_ms", ms.coerceIn(3000L, 60000L)).apply()
+              fun nextRandomMs(c: Context): Long {
+                  val min = getMinMs(c)
+                  return Random.nextLong(min, min + 1001L)
+              }
+              fun fmtRange(c: Context): String {
+                  val min = getMinMs(c)
+                  return String.format(Locale.US, "%.1f–%.1f שנ'", min / 1000.0, (min + 1000L) / 1000.0)
+              }
               fun getX(c: Context) = p(c).getFloat("tx", 140f)
               fun getY(c: Context) = p(c).getFloat("ty", 260f)
               fun setTarget(c: Context, x: Float, y: Float) = p(c).edit().putFloat("tx", x).putFloat("ty", y).apply()
@@ -308,7 +312,7 @@ jobs:
               private var running = false
               private var clicks = 0
               private var startTimeMs = 0L
-              private var remMs = 3300L
+              private var remMs = 6000L
               private var zoneSizePx = 180
 
               private val screenOff = object : BroadcastReceiver() {
@@ -335,10 +339,10 @@ jobs:
                       remMs -= 100L
                       if (remMs <= 0L) {
                           executeTap()
-                          remMs = Prefs.getMs(this@FloatingControlService)
+                          remMs = Prefs.nextRandomMs(this@FloatingControlService)
                       }
                       val elapsedSec = ((SystemClock.elapsedRealtime() - startTimeMs) / 1000L).toInt()
-                      view.findViewById<TextView>(R.id.tvTimer).text = String.format(Locale.US, "הבא בעוד: %.1f שנ'", (remMs.coerceAtLeast(0L)) / 1000.0)
+                      view.findViewById<TextView>(R.id.tvTimer).text = String.format(Locale.US, "הבא בעוד: %.2f שנ'", (remMs.coerceAtLeast(0L)) / 1000.0)
                       view.findViewById<TextView>(R.id.tvStats).text = String.format(Locale.US, "לחיצות: %d | זמן: %02d:%02d", clicks, elapsedSec / 60, elapsedSec % 60)
                       handler.postDelayed(this, 100L)
                   }
@@ -351,7 +355,7 @@ jobs:
                   zoneSizePx = Prefs.getZoneSize(this)
                   val chId = "dar_ch"
                   if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(chId, "Daniel Auto Refresh", NotificationManager.IMPORTANCE_LOW))
-                  startForeground(1, NotificationCompat.Builder(this, chId).setContentTitle("Daniel Auto Refresh v2.0").setContentText("Shizuku System Tap פעיל").setSmallIcon(android.R.drawable.ic_popup_sync).build())
+                  startForeground(1, NotificationCompat.Builder(this, chId).setContentTitle("Daniel Auto Refresh v2.1").setContentText("Shizuku אקראי 6.0–7.0 שנ'").setSmallIcon(android.R.drawable.ic_popup_sync).build())
 
                   view = LayoutInflater.from(this).inflate(R.layout.layout_floating, null)
                   val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
@@ -374,9 +378,9 @@ jobs:
                       if (!running) {
                           running = true
                           startTimeMs = SystemClock.elapsedRealtime()
-                          remMs = Prefs.getMs(this)
+                          remMs = Prefs.nextRandomMs(this)
                           view.findViewById<TextView>(R.id.tvMini).text = "ON"
-                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (Shizuku שקוף) ✓"
+                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
                           view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFF2ECC71.toInt())
                           handler.post(loop)
                       }
@@ -399,14 +403,16 @@ jobs:
                   view.findViewById<Button>(R.id.btnSizePlus).setOnClickListener { updateZoneSize(zoneSizePx + 40, tvSize) }
 
                   val tvRate = view.findViewById<TextView>(R.id.tvRate)
-                  tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                  tvRate.text = Prefs.fmtRange(this)
                   view.findViewById<Button>(R.id.btnMinus).setOnClickListener {
-                      Prefs.setMs(this, Prefs.getMs(this) - 100L)
-                      tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                      Prefs.setMinMs(this, Prefs.getMinMs(this) - 500L)
+                      tvRate.text = Prefs.fmtRange(this)
+                      if (running) view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
                   }
                   view.findViewById<Button>(R.id.btnPlus).setOnClickListener {
-                      Prefs.setMs(this, Prefs.getMs(this) + 100L)
-                      tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
+                      Prefs.setMinMs(this, Prefs.getMinMs(this) + 500L)
+                      tvRate.text = Prefs.fmtRange(this)
+                      if (running) view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
                   }
                   registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
               }
@@ -511,7 +517,6 @@ jobs:
           import android.os.Build
           import android.os.Bundle
           import android.provider.Settings
-          import android.view.View
           import android.widget.*
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.app.ActivityCompat
@@ -519,7 +524,6 @@ jobs:
           import rikka.shizuku.Shizuku
 
           class MainActivity : AppCompatActivity() {
-              private val listMs = listOf(3200L, 3300L, 3400L, 3500L, 4000L, 5000L, 10000L)
               private val permListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
                   runOnUiThread {
                       updateUI()
@@ -533,19 +537,6 @@ jobs:
                   Shizuku.addRequestPermissionResultListener(permListener)
                   if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                       ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-                  }
-                  val spinner = findViewById<Spinner>(R.id.spinner)
-                  spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listMs.map { "${Prefs.fmtSec(it)} שניות" })
-                  val idx = listMs.indexOf(Prefs.getMs(this))
-                  if (idx >= 0) spinner.setSelection(idx)
-                  spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                      override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { Prefs.setMs(this@MainActivity, listMs[pos]); updateUI() }
-                      override fun onNothingSelected(p: AdapterView<*>?) {}
-                  }
-                  findViewById<Button>(R.id.btnSaveCustom).setOnClickListener {
-                      val raw = findViewById<EditText>(R.id.etCustom).text.toString().replace(",", ".").toDoubleOrNull()
-                      if (raw == null || raw < 3.0) Toast.makeText(this, "מינימום 3.0 שניות", Toast.LENGTH_SHORT).show()
-                      else { Prefs.setMs(this, (raw * 1000.0).toLong()); updateUI() }
                   }
                   findViewById<Button>(R.id.btnOverlay).setOnClickListener {
                       startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -580,7 +571,7 @@ jobs:
                       ShizukuHelper.isAvailable() -> "2. לחץ לאישור גישת Shizuku"
                       else -> "2. Shizuku כבוי (הפעל אותו קודם)"
                   }
-                  findViewById<TextView>(R.id.tvInterval).text = "מרווח נבחר: ${Prefs.fmtSec(Prefs.getMs(this))} שניות"
+                  findViewById<TextView>(R.id.tvInterval).text = "טווח רענון פעיל: ${Prefs.fmtRange(this)} (אקראי)"
               }
           }
           EOF
@@ -594,5 +585,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DanielAutoRefresh-v2.0-Shizuku
+          name: DanielAutoRefresh-v2.1-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
