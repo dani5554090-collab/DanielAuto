@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.daniel.autorefresh"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 5
-                  versionName = "1.4"
+                  versionCode = 6
+                  versionName = "1.5"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -128,24 +128,24 @@ jobs:
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">Daniel Auto Refresh</string>
-              <string name="acc_desc">שירות רענון אוטומטי מדויק (לחיצה בודדת)</string>
+              <string name="acc_desc">שירות רענון אוטומטי חכם עם אזור סריקה</string>
           </resources>
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_target.xml
+          cat << 'EOF' > app/src/main/res/drawable/bg_target_zone.xml
           <?xml version="1.0" encoding="utf-8"?>
           <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
               <item>
                   <shape android:shape="oval">
-                      <solid android:color="#44D4AF37" />
+                      <solid android:color="#33D4AF37" />
                       <stroke android:width="3dp" android:color="#FFD700" />
-                      <size android:width="56dp" android:height="56dp" />
+                      <size android:width="120dp" android:height="120dp" />
                   </shape>
               </item>
               <item android:gravity="center">
                   <shape android:shape="oval">
                       <solid android:color="#FF2ECC71" />
-                      <size android:width="10dp" android:height="10dp" />
+                      <size android:width="12dp" android:height="12dp" />
                   </shape>
               </item>
           </layer-list>
@@ -158,7 +158,7 @@ jobs:
               android:background="#0B0B0D" android:layoutDirection="rtl" android:padding="20dp">
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="Daniel Auto Refresh" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="20dp" />
+                      android:text="Daniel Auto Refresh v1.5" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="20dp" />
                   <Button android:id="@+id/btnOverlay" android:layout_width="match_parent" android:layout_height="54dp"
                       android:text="1. אשר תצוגה מעל אפליקציות" android:layout_marginBottom="12dp" />
                   <Button android:id="@+id/btnAcc" android:layout_width="match_parent" android:layout_height="54dp"
@@ -172,7 +172,7 @@ jobs:
                       <Button android:id="@+id/btnSaveCustom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="שמור" />
                   </LinearLayout>
                   <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
-                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
+                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף (אזור סריקה)" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
               </LinearLayout>
           </ScrollView>
           EOF
@@ -194,7 +194,7 @@ jobs:
                       <Button android:id="@+id/btnClose" android:layout_width="36dp" android:layout_height="36dp" android:text="✕" android:padding="0dp" />
                   </LinearLayout>
                   <TextView android:id="@+id/tvAppState" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="מוכן להפעלה ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
+                      android:text="מוכן (אזור סריקה חכם) ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvTimer" android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:text="הבא בעוד: כבוי" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
                   <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -206,7 +206,7 @@ jobs:
                           android:layout_marginStart="6dp" android:backgroundTint="#E74C3C" android:text="STOP" android:textColor="#FFFFFF" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
-                      <Button android:id="@+id/btnCal" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="כיול מיקום" android:textSize="11sp" />
+                      <Button android:id="@+id/btnCal" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="כיול אזור" android:textSize="11sp" />
                       <Button android:id="@+id/btnTest" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="4dp" android:text="בדיקה" android:textSize="11sp" />
                   </LinearLayout>
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
@@ -245,6 +245,7 @@ jobs:
           import android.graphics.Rect
           import android.view.accessibility.AccessibilityEvent
           import android.view.accessibility.AccessibilityNodeInfo
+          import kotlin.math.hypot
 
           class AutoRefreshAccessibilityService : AccessibilityService() {
               companion object {
@@ -255,40 +256,49 @@ jobs:
               override fun onInterrupt() { instance = null }
               override fun onDestroy() { super.onDestroy(); instance = null }
 
-              fun singleClick(x: Float, y: Float): Boolean {
+              fun smartZoneClick(cx: Float, cy: Float, radius: Float = 160f): Boolean {
                   try {
                       val root = rootInActiveWindow
-                      if (root != null && clickNodeAt(root, x.toInt(), y.toInt())) {
-                          return true
+                      if (root != null) {
+                          val zone = Rect(
+                              (cx - radius).toInt(),
+                              (cy - radius).toInt(),
+                              (cx + radius).toInt(),
+                              (cy + radius).toInt()
+                          )
+                          var bestNode: AccessibilityNodeInfo? = null
+                          var bestDist = Double.MAX_VALUE
+                          val rect = Rect()
+
+                          fun scan(node: AccessibilityNodeInfo?) {
+                              if (node == null) return
+                              node.getBoundsInScreen(rect)
+                              if (Rect.intersects(rect, zone) && node.isClickable) {
+                                  val dist = hypot((rect.centerX() - cx).toDouble(), (rect.centerY() - cy).toDouble())
+                                  if (dist < bestDist) {
+                                      bestDist = dist
+                                      bestNode = node
+                                  }
+                              }
+                              for (i in 0 until node.childCount) {
+                                  scan(node.getChild(i))
+                              }
+                          }
+                          scan(root)
+
+                          if (bestNode != null && bestNode!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                              return true
+                          }
                       }
                   } catch (_: Exception) {}
 
                   val path = Path().apply {
-                      moveTo(x, y)
-                      lineTo(x + 1f, y + 1f)
+                      moveTo(cx, cy)
+                      lineTo(cx + 1f, cy + 1f)
                   }
                   val gesture = GestureDescription.Builder()
                       .addStroke(GestureDescription.StrokeDescription(path, 0L, 120L)).build()
                   return dispatchGesture(gesture, null, null)
-              }
-
-              private fun clickNodeAt(node: AccessibilityNodeInfo?, x: Int, y: Int): Boolean {
-                  if (node == null) return false
-                  for (i in 0 until node.childCount) {
-                      if (clickNodeAt(node.getChild(i), x, y)) return true
-                  }
-                  val rect = Rect()
-                  node.getBoundsInScreen(rect)
-                  if (rect.contains(x, y)) {
-                      var curr: AccessibilityNodeInfo? = node
-                      while (curr != null) {
-                          if (curr.isClickable && curr.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                              return true
-                          }
-                          curr = curr.parent
-                      }
-                  }
-                  return false
               }
           }
           EOF
@@ -317,6 +327,7 @@ jobs:
               private var clicks = 0
               private var startTimeMs = 0L
               private var remMs = 3300L
+              private val zoneSizePx = 320
 
               private val screenOff = object : BroadcastReceiver() {
                   override fun onReceive(c: Context?, i: Intent?) {
@@ -329,7 +340,12 @@ jobs:
                       if (!running) return
                       remMs -= 100L
                       if (remMs <= 0L) {
-                          if (AutoRefreshAccessibilityService.instance?.singleClick(Prefs.getX(this@FloatingControlService), Prefs.getY(this@FloatingControlService)) == true) clicks++
+                          val ok = AutoRefreshAccessibilityService.instance?.smartZoneClick(
+                              Prefs.getX(this@FloatingControlService),
+                              Prefs.getY(this@FloatingControlService),
+                              zoneSizePx / 2f
+                          ) ?: false
+                          if (ok) clicks++
                           remMs = Prefs.getMs(this@FloatingControlService)
                       }
                       val elapsedSec = ((SystemClock.elapsedRealtime() - startTimeMs) / 1000L).toInt()
@@ -370,7 +386,7 @@ jobs:
                           startTimeMs = SystemClock.elapsedRealtime()
                           remMs = Prefs.getMs(this)
                           view.findViewById<TextView>(R.id.tvMini).text = "ON"
-                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (לחיצה בודדת) ✓"
+                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (אזור סריקה חכם) ✓"
                           view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFF2ECC71.toInt())
                           handler.post(loop)
                       }
@@ -378,8 +394,8 @@ jobs:
                   view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
                   view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
                   view.findViewById<Button>(R.id.btnTest).setOnClickListener {
-                      val ok = AutoRefreshAccessibilityService.instance?.singleClick(Prefs.getX(this), Prefs.getY(this)) ?: false
-                      Toast.makeText(this, if (ok) "לחיצת בדיקה בודדת בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
+                      val ok = AutoRefreshAccessibilityService.instance?.smartZoneClick(Prefs.getX(this), Prefs.getY(this), zoneSizePx / 2f) ?: false
+                      Toast.makeText(this, if (ok) "לחיצת אזור חכם בוצעה" else "שירות נגישות כבוי", Toast.LENGTH_SHORT).show()
                   }
                   val tvRate = view.findViewById<TextView>(R.id.tvRate)
                   tvRate.text = "${Prefs.fmtSec(Prefs.getMs(this))} שנ'"
@@ -406,24 +422,26 @@ jobs:
               @SuppressLint("ClickableViewAccessibility")
               private fun toggleCal() {
                   val btn = view.findViewById<Button>(R.id.btnCal)
+                  val half = zoneSizePx / 2
                   if (!calibrating) {
-                      calibrating = true; btn.text = "שמור מיקום"
+                      calibrating = true; btn.text = "שמור אזור"
                       val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-                      targetView = ImageView(this).apply { setImageResource(R.drawable.bg_target) }
-                      targetParams = WindowManager.LayoutParams(140, 140, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.START; x = (Prefs.getX(this@FloatingControlService) - 70).toInt(); y = (Prefs.getY(this@FloatingControlService) - 70).toInt()
+                      targetView = ImageView(this).apply { setImageResource(R.drawable.bg_target_zone) }
+                      targetParams = WindowManager.LayoutParams(zoneSizePx, zoneSizePx, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+                          gravity = Gravity.TOP or Gravity.START; x = (Prefs.getX(this@FloatingControlService) - half).toInt(); y = (Prefs.getY(this@FloatingControlService) - half).toInt()
                       }
                       wm.addView(targetView, targetParams)
                       drag(targetView!!, targetParams!!, targetView!!, false)
-                      Toast.makeText(this, "מקם את הנקודה הירוקה במרכז כפתור הרענון ולחץ שמור מיקום", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "כסה בעיגול הגדול את אזור כפתור הרענון ולחץ שמור אזור", Toast.LENGTH_LONG).show()
                   } else {
-                      targetParams?.let {
+                      targetView?.let {
                           val loc = IntArray(2)
-                          targetView?.getLocationOnScreen(loc)
-                          Prefs.setTarget(this, loc[0] + 70f, loc[1] + 70f)
+                          it.getLocationOnScreen(loc)
+                          Prefs.setTarget(this, loc[0] + half.toFloat(), loc[1] + half.toFloat())
+                          wm.removeView(it)
                       }
-                      targetView?.let { wm.removeView(it) }; targetView = null; targetParams = null; calibrating = false; btn.text = "כיול מיקום"
-                      Toast.makeText(this, "המיקום נשמר!", Toast.LENGTH_SHORT).show()
+                      targetView = null; targetParams = null; calibrating = false; btn.text = "כיול אזור"
+                      Toast.makeText(this, "אזור הסריקה נשמר!", Toast.LENGTH_SHORT).show()
                   }
               }
 
