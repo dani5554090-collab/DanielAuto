@@ -1,4 +1,4 @@
-name: Build Daniel Auto Refresh v2.1 (Shizuku Random 6-7s)
+name: Build System Utility v3.0 (Shizuku Smart Filter)
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
 
       - name: Generate Project Files
         run: |
-          mkdir -p app/src/main/java/com/daniel/autorefresh
+          mkdir -p app/src/main/java/com/dany/syshelper
           mkdir -p app/src/main/res/layout app/src/main/res/values app/src/main/res/drawable
 
           cat << 'EOF' > settings.gradle.kts
@@ -35,7 +35,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = "DanielAutoRefresh"
+          rootProject.name = "SystemUtility"
           include(":app")
           EOF
 
@@ -58,14 +58,14 @@ jobs:
               id("org.jetbrains.kotlin.android")
           }
           android {
-              namespace = "com.daniel.autorefresh"
+              namespace = "com.dany.syshelper"
               compileSdk = 34
               defaultConfig {
-                  applicationId = "com.daniel.autorefresh"
+                  applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 9
-                  versionName = "2.1"
+                  versionCode = 10
+                  versionName = "3.0"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -92,8 +92,9 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <application
-                  android:allowBackup="true"
-                  android:label="Daniel Auto Refresh"
+                  android:allowBackup="false"
+                  android:label="System Utility"
+                  android:icon="@android:drawable/ic_menu_manage"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
                   <provider
@@ -109,8 +110,8 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-                  <service android:name=".FloatingControlService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
-                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Floating overlay controls" />
+                  <service android:name=".WorkerService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
+                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="System helper task" />
                   </service>
               </application>
           </manifest>
@@ -118,7 +119,7 @@ jobs:
 
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
-              <string name="app_name">Daniel Auto Refresh</string>
+              <string name="app_name">System Utility</string>
           </resources>
           EOF
 
@@ -144,133 +145,140 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent" android:layout_height="match_parent"
-              android:background="#0B0B0D" android:layoutDirection="rtl" android:padding="20dp">
+              android:background="#0B0B0D" android:layoutDirection="rtl" android:padding="16dp">
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="Daniel Auto Refresh v2.1" android:textColor="#D4AF37" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="4dp" />
+                      android:text="System Utility v3.0" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="Shizuku • מצב אקראי אנושי (6.0–7.0 שנ')" android:textColor="#2ECC71" android:textSize="13sp" android:layout_marginBottom="20dp" />
-                  <Button android:id="@+id/btnOverlay" android:layout_width="match_parent" android:layout_height="54dp"
-                      android:text="1. אשר תצוגה מעל אפליקציות" android:layout_marginBottom="12dp" />
-                  <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="54dp"
-                      android:text="2. אשר גישת Shizuku" android:layout_marginBottom="16dp" />
-                  <TextView android:id="@+id/tvInterval" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                      android:text="טווח רענון פעיל: 6.0 – 7.0 שניות (אקראי)" android:textColor="#FFD700" android:textSize="16sp" android:layout_marginBottom="8dp" />
+                      android:text="מצב כספת • ללא פאנל צף • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+
+                  <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
+                  <Button android:id="@+id/btnCalOverlay" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:text="2. כייל מיקום כפתור רענון (אופציונלי)" android:layout_marginBottom="12dp" />
+
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="בכל לחיצה נבחר זמן אקראי אחר בין המינימום למקסימום (לדוגמה: 6.04, 6.72, 6.18...)" android:textColor="#AAAAAA" android:textSize="13sp" android:layout_marginBottom="20dp" />
-                  <Button android:id="@+id/btnStartFloat" android:layout_width="match_parent" android:layout_height="60dp"
-                      android:backgroundTint="#D4AF37" android:text="הפעל כפתור צף (Shizuku)" android:textColor="#000000" android:textStyle="bold" android:textSize="17sp" />
+                      android:text="ערי מוצא (אזור השרון):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <LinearLayout android:id="@+id/citiesContainer" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="מילות יעד (מופרד בפסיקים):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <EditText android:id="@+id/etDest" android:layout_width="match_parent" android:layout_height="44dp"
+                      android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#16161A" android:padding="8dp"
+                      android:hint='נתב"ג, בן גוריון, טרמינל' android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="חלונות זמן (טווח בכל שורה, למשל 02:00-02:30):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <EditText android:id="@+id/etTimeWindows" android:layout_width="match_parent" android:layout_height="88dp"
+                      android:gravity="top|start" android:inputType="textMultiLine"
+                      android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#16161A" android:padding="8dp"
+                      android:hint="02:00-02:30&#10;02:30-03:30&#10;05:00-05:45" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="סוג תשלום מותר:" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <RadioGroup android:id="@+id/rgPayType" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:orientation="horizontal" android:layout_marginBottom="8dp">
+                      <RadioButton android:id="@+id/rbBoth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="שניהם" android:textColor="#FFFFFF" />
+                      <RadioButton android:id="@+id/rbBusiness" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="עסקי בלבד" android:textColor="#FFFFFF" android:layout_marginStart="8dp" />
+                      <RadioButton android:id="@+id/rbMeter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מונה/אשראי" android:textColor="#FFFFFF" android:layout_marginStart="8dp" />
+                  </RadioGroup>
+
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="10dp">
+                      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מחיר מינימום עסקי (₪):" android:textColor="#FFD700" android:textSize="13sp" />
+                          <EditText android:id="@+id/etMinPrice" android:layout_width="match_parent" android:layout_height="44dp" android:inputType="numberDecimal" android:textColor="#FFFFFF" android:background="#16161A" android:padding="8dp" />
+                      </LinearLayout>
+                      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="10dp">
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מכסת נסיעות לעצירה:" android:textColor="#FFD700" android:textSize="13sp" />
+                          <EditText android:id="@+id/etQuota" android:layout_width="match_parent" android:layout_height="44dp" android:inputType="number" android:textColor="#FFFFFF" android:background="#16161A" android:padding="8dp" />
+                      </LinearLayout>
+                  </LinearLayout>
+
+                  <Switch android:id="@+id/swDryRun" android:layout_width="match_parent" android:layout_height="44dp"
+                      android:text="מצב בדיקה בלבד (התראה בלי לאשר)" android:textColor="#FFFFFF" android:layout_marginBottom="6dp" />
+                  <Switch android:id="@+id/swRejectStops" android:layout_width="match_parent" android:layout_height="44dp"
+                      android:text="פסול נסיעות עם עצירות ביניים" android:textColor="#FFFFFF" android:layout_marginBottom="12dp" />
+
+                  <Button android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:text="שמור הגדרות" android:layout_marginBottom="10dp" />
+
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="10dp">
+                      <Button android:id="@+id/btnStart" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+                          android:backgroundTint="#2ECC71" android:text="START" android:textColor="#000000" android:textStyle="bold" android:textSize="16sp" />
+                      <Button android:id="@+id/btnStop" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+                          android:layout_marginStart="10dp" android:backgroundTint="#E74C3C" android:text="STOP" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" />
+                  </LinearLayout>
+
+                  <TextView android:id="@+id/tvStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="סטטוס: מושהה" android:textColor="#AAAAAA" android:textSize="13sp" android:gravity="center" android:layout_marginBottom="16dp" />
               </LinearLayout>
           </ScrollView>
           EOF
 
-          cat << 'EOF' > app/src/main/res/layout/layout_floating.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="rtl">
-              <LinearLayout android:id="@+id/miniBubble" android:layout_width="54dp" android:layout_height="54dp"
-                  android:background="#D4AF37" android:gravity="center" android:visibility="gone">
-                  <TextView android:id="@+id/tvMini" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                      android:text="DR" android:textColor="#000000" android:textStyle="bold" android:textSize="16sp" />
-              </LinearLayout>
-              <LinearLayout android:id="@+id/fullPanel" android:layout_width="255dp" android:layout_height="wrap_content"
-                  android:background="#E6121215" android:orientation="vertical" android:padding="12dp">
-                  <LinearLayout android:id="@+id/dragBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                          android:text="Daniel v2.1 (Shizuku)" android:textColor="#D4AF37" android:textStyle="bold" android:textSize="13sp" />
-                      <Button android:id="@+id/btnMin" android:layout_width="36dp" android:layout_height="36dp" android:text="—" android:padding="0dp" />
-                      <Button android:id="@+id/btnClose" android:layout_width="36dp" android:layout_height="36dp" android:text="✕" android:padding="0dp" />
-                  </LinearLayout>
-                  <TextView android:id="@+id/tvAppState" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="מוכן (אקראי 6.0–7.0 שנ') ✓" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginTop="4dp" />
-                  <TextView android:id="@+id/tvTimer" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="הבא בעוד: כבוי" android:textColor="#FFD700" android:textStyle="bold" android:textSize="15sp" android:layout_marginTop="4dp" />
-                  <TextView android:id="@+id/tvStats" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="לחיצות: 0 | זמן: 00:00" android:textColor="#FFFFFF" android:textSize="12sp" />
-                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-                      <Button android:id="@+id/btnStart" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                          android:backgroundTint="#2ECC71" android:text="START" android:textColor="#000000" android:textStyle="bold" />
-                      <Button android:id="@+id/btnStop" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                          android:layout_marginStart="6dp" android:backgroundTint="#E74C3C" android:text="STOP" android:textColor="#FFFFFF" android:textStyle="bold" />
-                  </LinearLayout>
-                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
-                      <Button android:id="@+id/btnCal" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="כיול מיקום" android:textSize="11sp" />
-                      <Button android:id="@+id/btnTest" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="4dp" android:text="בדיקה" android:textSize="11sp" />
-                  </LinearLayout>
-                  <LinearLayout android:id="@+id/sizeRow" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp" android:visibility="gone">
-                      <Button android:id="@+id/btnSizeMinus" android:layout_width="42dp" android:layout_height="36dp" android:text="-" android:padding="0dp" />
-                      <TextView android:id="@+id/tvSize" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                          android:gravity="center" android:text="גודל: 180px" android:textColor="#FFD700" android:textSize="12sp" />
-                      <Button android:id="@+id/btnSizePlus" android:layout_width="42dp" android:layout_height="36dp" android:text="+" android:padding="0dp" />
-                  </LinearLayout>
-                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
-                      <Button android:id="@+id/btnMinus" android:layout_width="40dp" android:layout_height="36dp" android:text="-" />
-                      <TextView android:id="@+id/tvRate" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="6.0–7.0 שנ'" android:textColor="#FFFFFF" android:textSize="12sp" />
-                      <Button android:id="@+id/btnPlus" android:layout_width="40dp" android:layout_height="36dp" android:text="+" />
-                  </LinearLayout>
-              </LinearLayout>
-          </FrameLayout>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/Prefs.kt
-          package com.daniel.autorefresh
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/Prefs.kt
+          package com.dany.syshelper
           import android.content.Context
-          import java.util.Locale
-          import kotlin.random.Random
 
           object Prefs {
-              private fun p(c: Context) = c.getSharedPreferences("dar_prefs", Context.MODE_PRIVATE)
-              fun getMinMs(c: Context): Long = p(c).getLong("min_ms", 6000L).coerceIn(3000L, 60000L)
-              fun setMinMs(c: Context, ms: Long) = p(c).edit().putLong("min_ms", ms.coerceIn(3000L, 60000L)).apply()
-              fun nextRandomMs(c: Context): Long {
-                  val min = getMinMs(c)
-                  return Random.nextLong(min, min + 1001L)
-              }
-              fun fmtRange(c: Context): String {
-                  val min = getMinMs(c)
-                  return String.format(Locale.US, "%.1f–%.1f שנ'", min / 1000.0, (min + 1000L) / 1000.0)
-              }
-              fun getX(c: Context) = p(c).getFloat("tx", 140f)
-              fun getY(c: Context) = p(c).getFloat("ty", 260f)
-              fun setTarget(c: Context, x: Float, y: Float) = p(c).edit().putFloat("tx", x).putFloat("ty", y).apply()
-              fun getZoneSize(c: Context): Int = p(c).getInt("zsize", 180).coerceIn(100, 480)
-              fun setZoneSize(c: Context, size: Int) = p(c).edit().putInt("zsize", size.coerceIn(100, 480)).apply()
-              fun getPX(c: Context) = p(c).getInt("px", 40)
-              fun getPY(c: Context) = p(c).getInt("py", 350)
-              fun setPanel(c: Context, x: Int, y: Int) = p(c).edit().putInt("px", x).putInt("py", y).apply()
+              val SHARON_CITIES = listOf(
+                  "הרצליה", "כפר סבא", "רעננה", "כפר שמריהו",
+                  "נתניה", "אבן יהודה", "תל מונד", "קדימה צורן", "קדימה-צורן"
+              )
+
+              private fun p(c: Context) = c.getSharedPreferences("sys_cfg", Context.MODE_PRIVATE)
+
+              fun getCities(c: Context): Set<String> = p(c).getStringSet("cities", SHARON_CITIES.toSet()) ?: SHARON_CITIES.toSet()
+              fun setCities(c: Context, set: Set<String>) = p(c).edit().putStringSet("cities", set).apply()
+
+              fun getDestKeywords(c: Context): String = p(c).getString("dest", "נתב\"ג, בן גוריון, טרמינל") ?: "נתב\"ג, בן גוריון, טרמינל"
+              fun setDestKeywords(c: Context, v: String) = p(c).edit().putString("dest", v).apply()
+
+              fun getTimeWindows(c: Context): String = p(c).getString("windows", "02:00-02:30\n02:30-03:30\n05:00-05:45") ?: ""
+              fun setTimeWindows(c: Context, v: String) = p(c).edit().putString("windows", v).apply()
+
+              // 0 = both, 1 = business only, 2 = meter only
+              fun getPayMode(c: Context): Int = p(c).getInt("pay_mode", 0)
+              fun setPayMode(c: Context, v: Int) = p(c).edit().putInt("pay_mode", v).apply()
+
+              fun getMinPrice(c: Context): Double = p(c).getFloat("min_price", 120f).toDouble()
+              fun setMinPrice(c: Context, v: Double) = p(c).edit().putFloat("min_price", v.toFloat()).apply()
+
+              fun getQuota(c: Context): Int = p(c).getInt("quota", 2).coerceIn(1, 50)
+              fun setQuota(c: Context, v: Int) = p(c).edit().putInt("quota", v.coerceIn(1, 50)).apply()
+
+              fun isDryRun(c: Context): Boolean = p(c).getBoolean("dry_run", true)
+              fun setDryRun(c: Context, v: Boolean) = p(c).edit().putBoolean("dry_run", v).apply()
+
+              fun isRejectStops(c: Context): Boolean = p(c).getBoolean("reject_stops", true)
+              fun setRejectStops(c: Context, v: Boolean) = p(c).edit().putBoolean("reject_stops", v).apply()
+
+              fun getRefreshX(c: Context): Float = p(c).getFloat("rx", 110f)
+              fun getRefreshY(c: Context): Float = p(c).getFloat("ry", 240f)
+              fun setRefreshPos(c: Context, x: Float, y: Float) = p(c).edit().putFloat("rx", x).putFloat("ry", y).apply()
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/ShizukuHelper.kt
-          package com.daniel.autorefresh
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/ShizukuShell.kt
+          package com.dany.syshelper
           import android.content.pm.PackageManager
           import rikka.shizuku.Shizuku
+          import java.io.BufferedReader
+          import java.io.InputStreamReader
           import java.lang.reflect.Method
           import kotlin.random.Random
 
-          object ShizukuHelper {
-              fun isAvailable(): Boolean {
-                  return try {
-                      Shizuku.pingBinder()
-                  } catch (_: Throwable) {
-                      false
-                  }
-              }
+          object ShizukuShell {
+              fun isAvailable(): Boolean = try { Shizuku.pingBinder() } catch (_: Throwable) { false }
 
-              fun hasPermission(): Boolean {
-                  return try {
-                      if (!isAvailable()) return false
-                      Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-                  } catch (_: Throwable) {
-                      false
-                  }
-              }
+              fun hasPermission(): Boolean = try {
+                  isAvailable() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+              } catch (_: Throwable) { false }
 
-              fun tap(x: Float, y: Float): Boolean {
-                  if (!hasPermission()) return false
+              private fun exec(cmd: Array<String>): String? {
+                  if (!hasPermission()) return null
                   return try {
-                      val rx = (x + Random.nextInt(-3, 4)).toInt().coerceAtLeast(1)
-                      val ry = (y + Random.nextInt(-3, 4)).toInt().coerceAtLeast(1)
                       val m: Method = Shizuku::class.java.getDeclaredMethod(
                           "newProcess",
                           Array<String>::class.java,
@@ -278,245 +286,304 @@ jobs:
                           String::class.java
                       )
                       m.isAccessible = true
-                      val proc = m.invoke(null, arrayOf("input", "tap", rx.toString(), ry.toString()), null, null) as Process
-                      proc.waitFor() == 0
+                      val proc = m.invoke(null, cmd, null, null) as Process
+                      val reader = BufferedReader(InputStreamReader(proc.inputStream))
+                      val sb = StringBuilder()
+                      var line: String?
+                      while (reader.readLine().also { line = it } != null) {
+                          sb.append(line).append('\n')
+                      }
+                      proc.waitFor()
+                      sb.toString()
                   } catch (_: Throwable) {
-                      false
+                      null
                   }
+              }
+
+              fun tap(x: Float, y: Float): Boolean {
+                  val rx = (x + Random.nextInt(-3, 4)).toInt().coerceAtLeast(1)
+                  val ry = (y + Random.nextInt(-3, 4)).toInt().coerceAtLeast(1)
+                  return exec(arrayOf("input", "tap", rx.toString(), ry.toString())) != null
+              }
+
+              fun keyBack(): Boolean = exec(arrayOf("input", "keyevent", "4")) != null
+
+              fun dumpUiXml(): String? {
+                  return exec(arrayOf("sh", "-c", "uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1 && cat /data/local/tmp/u.xml"))
               }
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/FloatingControlService.kt
-          package com.daniel.autorefresh
-          import android.annotation.SuppressLint
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/UiParser.kt
+          package com.dany.syshelper
+          import android.graphics.Rect
+          import org.xmlpull.v1.XmlPullParser
+          import org.xmlpull.v1.XmlPullParserFactory
+          import java.io.StringReader
+          import java.util.regex.Pattern
+
+          data class UiNode(val text: String, val bounds: Rect)
+
+          object UiParser {
+              private val boundsPattern = Pattern.compile("\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]")
+              private val timePattern = Pattern.compile("\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b")
+              private val pricePattern = Pattern.compile("(\\d{2,4}(?:\\.\\d{1,2})?)\\s*₪|₪\\s*(\\d{2,4}(?:\\.\\d{1,2})?)")
+
+              fun parseNodes(xml: String): List<UiNode> {
+                  val list = mutableListOf<UiNode>()
+                  try {
+                      val factory = XmlPullParserFactory.newInstance()
+                      val parser = factory.newPullParser()
+                      parser.setInput(StringReader(xml))
+                      var event = parser.eventType
+                      while (event != XmlPullParser.END_DOCUMENT) {
+                          if (event == XmlPullParser.START_TAG && parser.name == "node") {
+                              val text = parser.getAttributeValue(null, "text")?.trim() ?: ""
+                              val bStr = parser.getAttributeValue(null, "bounds") ?: ""
+                              if (text.isNotEmpty()) {
+                                  val m = boundsPattern.matcher(bStr)
+                                  if (m.find()) {
+                                      val r = Rect(
+                                          m.group(1)!!.toInt(),
+                                          m.group(2)!!.toInt(),
+                                          m.group(3)!!.toInt(),
+                                          m.group(4)!!.toInt()
+                                      )
+                                      list.add(UiNode(text, r))
+                                  }
+                              }
+                          }
+                          event = parser.next()
+                      }
+                  } catch (_: Exception) {}
+                  return list
+              }
+
+              fun isTimeInWindows(timeStr: String, windowsRaw: String): Boolean {
+                  val tm = timePattern.matcher(timeStr)
+                  if (!tm.find()) return false
+                  val minutes = tm.group(1)!!.toInt() * 60 + tm.group(2)!!.toInt()
+                  val lines = windowsRaw.lines().map { it.trim() }.filter { it.contains("-") }
+                  if (lines.isEmpty()) return false
+                  for (line in lines) {
+                      val parts = line.split("-")
+                      if (parts.size != 2) continue
+                      val s = toMinutes(parts[0].trim()) ?: continue
+                      val e = toMinutes(parts[1].trim()) ?: continue
+                      if (minutes in s..e) return true
+                  }
+                  return false
+              }
+
+              private fun toMinutes(hhmm: String): Int? {
+                  val m = timePattern.matcher(hhmm)
+                  if (!m.find()) return null
+                  return m.group(1)!!.toInt() * 60 + m.group(2)!!.toInt()
+              }
+
+              fun extractPrice(fullText: String): Double? {
+                  val m = pricePattern.matcher(fullText)
+                  if (m.find()) {
+                      val raw = m.group(1) ?: m.group(2) ?: return null
+                      return raw.toDoubleOrNull()
+                  }
+                  return null
+              }
+
+              fun findNodeContaining(nodes: List<UiNode>, keyword: String): UiNode? {
+                  return nodes.firstOrNull { it.text.contains(keyword) }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/WorkerService.kt
+          package com.dany.syshelper
           import android.app.*
-          import android.content.*
-          import android.graphics.PixelFormat
-          import android.os.*
-          import android.view.*
-          import android.widget.*
+          import android.content.Intent
+          import android.os.Build
+          import android.os.IBinder
           import androidx.core.app.NotificationCompat
-          import java.util.Locale
           import java.util.concurrent.Executors
+          import java.util.concurrent.atomic.AtomicBoolean
+          import kotlin.random.Random
 
-          class FloatingControlService : Service() {
-              private lateinit var wm: WindowManager
-              private lateinit var view: View
-              private lateinit var params: WindowManager.LayoutParams
-              private var targetView: ImageView? = null
-              private var targetParams: WindowManager.LayoutParams? = null
-              private var calibrating = false
-              private val handler = Handler(Looper.getMainLooper())
+          class WorkerService : Service() {
+              companion object {
+                  const val ACTION_STOP = "com.dany.syshelper.STOP"
+                  const val CH_ID = "sys_helper_ch"
+                  const val ALERT_CH_ID = "sys_helper_alert"
+                  val isRunning = AtomicBoolean(false)
+              }
+
               private val executor = Executors.newSingleThreadExecutor()
-              private var running = false
-              private var clicks = 0
-              private var startTimeMs = 0L
-              private var remMs = 6000L
-              private var zoneSizePx = 180
+              private var acceptedCount = 0
 
-              private val screenOff = object : BroadcastReceiver() {
-                  override fun onReceive(c: Context?, i: Intent?) {
-                      if (i?.action == Intent.ACTION_SCREEN_OFF && running) stopLoop("המסך נכבה - נעצר")
-                  }
-              }
-
-              private fun executeTap(onFinish: ((Boolean) -> Unit)? = null) {
-                  val tx = Prefs.getX(this)
-                  val ty = Prefs.getY(this)
-                  executor.execute {
-                      val ok = ShizukuHelper.tap(tx, ty)
-                      handler.post {
-                          if (ok) clicks++
-                          onFinish?.invoke(ok)
-                      }
-                  }
-              }
-
-              private val loop = object : Runnable {
-                  override fun run() {
-                      if (!running) return
-                      remMs -= 100L
-                      if (remMs <= 0L) {
-                          executeTap()
-                          remMs = Prefs.nextRandomMs(this@FloatingControlService)
-                      }
-                      val elapsedSec = ((SystemClock.elapsedRealtime() - startTimeMs) / 1000L).toInt()
-                      view.findViewById<TextView>(R.id.tvTimer).text = String.format(Locale.US, "הבא בעוד: %.2f שנ'", (remMs.coerceAtLeast(0L)) / 1000.0)
-                      view.findViewById<TextView>(R.id.tvStats).text = String.format(Locale.US, "לחיצות: %d | זמן: %02d:%02d", clicks, elapsedSec / 60, elapsedSec % 60)
-                      handler.postDelayed(this, 100L)
-                  }
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
               override fun onCreate() {
                   super.onCreate()
-                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
-                  zoneSizePx = Prefs.getZoneSize(this)
-                  val chId = "dar_ch"
-                  if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(chId, "Daniel Auto Refresh", NotificationManager.IMPORTANCE_LOW))
-                  startForeground(1, NotificationCompat.Builder(this, chId).setContentTitle("Daniel Auto Refresh v2.1").setContentText("Shizuku אקראי 6.0–7.0 שנ'").setSmallIcon(android.R.drawable.ic_popup_sync).build())
-
-                  view = LayoutInflater.from(this).inflate(R.layout.layout_floating, null)
-                  val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-                  params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
-                      gravity = Gravity.TOP or Gravity.START; x = Prefs.getPX(this@FloatingControlService); y = Prefs.getPY(this@FloatingControlService)
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      val nm = getSystemService(NotificationManager::class.java)
+                      nm.createNotificationChannel(NotificationChannel(CH_ID, "System Helper", NotificationManager.IMPORTANCE_LOW))
+                      nm.createNotificationChannel(NotificationChannel(ALERT_CH_ID, "Helper Alerts", NotificationManager.IMPORTANCE_HIGH))
                   }
-                  wm.addView(view, params)
+              }
 
-                  val full = view.findViewById<LinearLayout>(R.id.fullPanel)
-                  val mini = view.findViewById<LinearLayout>(R.id.miniBubble)
-                  drag(view.findViewById(R.id.dragBar), params, view, true)
-                  drag(mini, params, view, true)
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent?.action == ACTION_STOP) {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  if (!isRunning.getAndSet(true)) {
+                      acceptedCount = 0
+                      startForeground(1, buildNotif("פעיל • סורק (${if (Prefs.isDryRun(this)) "מצב בדיקה" else "אישור פעיל"}) • 0/${Prefs.getQuota(this)}"))
+                      executor.execute { runLoop() }
+                  }
+                  return START_STICKY
+              }
 
-                  view.findViewById<Button>(R.id.btnMin).setOnClickListener { full.visibility = View.GONE; mini.visibility = View.VISIBLE }
-                  mini.setOnClickListener { mini.visibility = View.GONE; full.visibility = View.VISIBLE }
-                  view.findViewById<Button>(R.id.btnClose).setOnClickListener { stopSelf() }
-                  view.findViewById<Button>(R.id.btnStart).setOnClickListener {
-                      if (!ShizukuHelper.hasPermission()) { Toast.makeText(this, "הפעל ואשר את Shizuku קודם", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-                      if (calibrating) toggleCal()
-                      if (!running) {
-                          running = true
-                          startTimeMs = SystemClock.elapsedRealtime()
-                          remMs = Prefs.nextRandomMs(this)
-                          view.findViewById<TextView>(R.id.tvMini).text = "ON"
-                          view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
-                          view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFF2ECC71.toInt())
-                          handler.post(loop)
+              private fun buildNotif(text: String): Notification {
+                  val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
+                  val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                  return NotificationCompat.Builder(this, CH_ID)
+                      .setContentTitle("System Utility")
+                      .setContentText(text)
+                      .setSmallIcon(android.R.drawable.ic_menu_manage)
+                      .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
+                      .setOngoing(true)
+                      .build()
+              }
+
+              private fun alertUser(title: String, msg: String) {
+                  val n = NotificationCompat.Builder(this, ALERT_CH_ID)
+                      .setContentTitle(title)
+                      .setContentText(msg)
+                      .setStyle(NotificationCompat.BigTextStyle().bigText(msg))
+                      .setSmallIcon(android.R.drawable.ic_dialog_info)
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .build()
+                  getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % 10000).toInt(), n)
+              }
+
+              private fun updateStatus(text: String) {
+                  getSystemService(NotificationManager::class.java).notify(1, buildNotif(text))
+              }
+
+              private fun runLoop() {
+                  while (isRunning.get()) {
+                      if (!ShizukuShell.hasPermission()) {
+                          alertUser("שגיאה", "Shizuku כבוי או ללא הרשאה — השירות נעצר")
+                          stopSelf()
+                          break
                       }
-                  }
-                  view.findViewById<Button>(R.id.btnStop).setOnClickListener { stopLoop("נעצר") }
-                  view.findViewById<Button>(R.id.btnCal).setOnClickListener { toggleCal() }
-                  view.findViewById<Button>(R.id.btnTest).setOnClickListener {
-                      if (!ShizukuHelper.hasPermission()) {
-                          Toast.makeText(this, "אין גישת Shizuku פעילה", Toast.LENGTH_SHORT).show()
-                      } else {
-                          executeTap { ok ->
-                              Toast.makeText(this, if (ok) "לחיצת מערכת בוצעה!" else "שגיאה בפקודת Shizuku", Toast.LENGTH_SHORT).show()
+
+                      // 1. Tap refresh
+                      ShizukuShell.tap(Prefs.getRefreshX(this), Prefs.getRefreshY(this))
+                      Thread.sleep(Random.nextLong(500L, 750L))
+
+                      // 2. Read screen UI XML
+                      val xml = ShizukuShell.dumpUiXml()
+                      if (xml != null) {
+                          val nodes = UiParser.parseNodes(xml)
+                          val fullText = nodes.joinToString(" | ") { it.text }
+
+                          // Are we on the list screen? Look for top ride candidate
+                          if (fullText.contains("כל ההזמנות") || fullText.contains("קדימות")) {
+                              val cities = Prefs.getCities(this)
+                              val dests = Prefs.getDestKeywords(this).split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                              val windows = Prefs.getTimeWindows(this)
+
+                              val hasCity = cities.any { fullText.contains(it) }
+                              val hasDest = dests.any { fullText.contains(it) }
+                              val hasTime = UiParser.isTimeInWindows(fullText, windows)
+                              val hasStops = fullText.contains("עצירות")
+
+                              if (hasCity && hasDest && hasTime && !(Prefs.isRejectStops(this) && hasStops)) {
+                                  val cityNode = nodes.firstOrNull { n -> cities.any { n.text.contains(it) } }
+                                  if (cityNode != null) {
+                                      // Open top matching ride
+                                      ShizukuShell.tap(cityNode.bounds.centerX().toFloat(), cityNode.bounds.centerY().toFloat())
+                                      Thread.sleep(Random.nextLong(550L, 850L))
+
+                                      // 3. Double-verify on details screen
+                                      val detXml = ShizukuShell.dumpUiXml()
+                                      if (detXml != null) {
+                                          val detNodes = UiParser.parseNodes(detXml)
+                                          val detText = detNodes.joinToString(" | ") { it.text }
+                                          val isBusiness = detText.contains("חשבון עסקי")
+                                          val isMeter = detText.contains("על פי המונה")
+                                          val acceptBtn = UiParser.findNodeContaining(detNodes, "קבלת ההזמנה")
+
+                                          val payMode = Prefs.getPayMode(this)
+                                          val payOk = when (payMode) {
+                                              1 -> isBusiness
+                                              2 -> isMeter
+                                              else -> isBusiness || isMeter
+                                          }
+                                          val price = UiParser.extractPrice(detText)
+                                          val priceOk = if (isBusiness) {
+                                              price != null && price >= Prefs.getMinPrice(this)
+                                          } else {
+                                              true
+                                          }
+
+                                          if (acceptBtn != null && payOk && priceOk) {
+                                              if (Prefs.isDryRun(this)) {
+                                                  alertUser("נסיעה מתאימה זוהתה (בדיקה בלבד)", "נמצאה התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
+                                                  ShizukuShell.keyBack()
+                                              } else {
+                                                  // Human delay before accept
+                                                  Thread.sleep(Random.nextLong(450L, 800L))
+                                                  ShizukuShell.tap(acceptBtn.bounds.centerX().toFloat(), acceptBtn.bounds.centerY().toFloat())
+                                                  Thread.sleep(700L)
+                                                  val checkXml = ShizukuShell.dumpUiXml()
+                                                  if (checkXml != null && checkXml.contains("קיבלת את ההזמנה")) {
+                                                      acceptedCount++
+                                                      alertUser("נסיעה אושרה ($acceptedCount/${Prefs.getQuota(this)})", if (isBusiness) "עסקי: $price ₪" else "על פי המונה")
+                                                      updateStatus("פעיל • אושרו $acceptedCount/${Prefs.getQuota(this)}")
+                                                      if (acceptedCount >= Prefs.getQuota(this)) {
+                                                          alertUser("המכסה הושלמה!", "אושרו $acceptedCount נסיעות — השירות נעצר אוטומטית.")
+                                                          stopSelf()
+                                                          break
+                                                      }
+                                                  }
+                                                  ShizukuShell.keyBack()
+                                              }
+                                          } else {
+                                              ShizukuShell.keyBack()
+                                          }
+                                      }
+                                  }
+                              }
                           }
                       }
-                  }
 
-                  val tvSize = view.findViewById<TextView>(R.id.tvSize)
-                  tvSize.text = "גודל: ${zoneSizePx}px"
-                  view.findViewById<Button>(R.id.btnSizeMinus).setOnClickListener { updateZoneSize(zoneSizePx - 40, tvSize) }
-                  view.findViewById<Button>(R.id.btnSizePlus).setOnClickListener { updateZoneSize(zoneSizePx + 40, tvSize) }
-
-                  val tvRate = view.findViewById<TextView>(R.id.tvRate)
-                  tvRate.text = Prefs.fmtRange(this)
-                  view.findViewById<Button>(R.id.btnMinus).setOnClickListener {
-                      Prefs.setMinMs(this, Prefs.getMinMs(this) - 500L)
-                      tvRate.text = Prefs.fmtRange(this)
-                      if (running) view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
-                  }
-                  view.findViewById<Button>(R.id.btnPlus).setOnClickListener {
-                      Prefs.setMinMs(this, Prefs.getMinMs(this) + 500L)
-                      tvRate.text = Prefs.fmtRange(this)
-                      if (running) view.findViewById<TextView>(R.id.tvAppState).text = "פעיל (${Prefs.fmtRange(this)}) ✓"
-                  }
-                  registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
-              }
-
-              private fun updateZoneSize(newSize: Int, tvSize: TextView) {
-                  val clamped = newSize.coerceIn(100, 480)
-                  if (clamped == zoneSizePx) return
-                  val oldHalf = zoneSizePx / 2
-                  val newHalf = clamped / 2
-                  zoneSizePx = clamped
-                  Prefs.setZoneSize(this, clamped)
-                  tvSize.text = "גודל: ${clamped}px"
-                  val tp = targetParams
-                  val tv = targetView
-                  if (tp != null && tv != null) {
-                      tp.x = tp.x + oldHalf - newHalf
-                      tp.y = tp.y + oldHalf - newHalf
-                      tp.width = clamped
-                      tp.height = clamped
-                      wm.updateViewLayout(tv, tp)
-                  }
-              }
-
-              private fun stopLoop(msg: String) {
-                  running = false; handler.removeCallbacks(loop)
-                  view.findViewById<TextView>(R.id.tvMini).text = "DR"
-                  view.findViewById<TextView>(R.id.tvAppState).text = "מושהה"
-                  view.findViewById<TextView>(R.id.tvAppState).setTextColor(0xFFE74C3C.toInt())
-                  view.findViewById<TextView>(R.id.tvTimer).text = "הבא בעוד: כבוי"
-                  Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun toggleCal() {
-                  val btn = view.findViewById<Button>(R.id.btnCal)
-                  val sizeRow = view.findViewById<LinearLayout>(R.id.sizeRow)
-                  val tvSize = view.findViewById<TextView>(R.id.tvSize)
-                  zoneSizePx = Prefs.getZoneSize(this)
-                  val half = zoneSizePx / 2
-                  if (!calibrating) {
-                      calibrating = true
-                      btn.text = "שמור מיקום"
-                      sizeRow.visibility = View.VISIBLE
-                      tvSize.text = "גודל: ${zoneSizePx}px"
-                      val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-                      val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                      targetView = ImageView(this).apply { setImageResource(R.drawable.bg_target_zone) }
-                      targetParams = WindowManager.LayoutParams(zoneSizePx, zoneSizePx, type, flags, PixelFormat.TRANSLUCENT).apply {
-                          gravity = Gravity.TOP or Gravity.START
-                          x = (Prefs.getX(this@FloatingControlService) - half).toInt()
-                          y = (Prefs.getY(this@FloatingControlService) - half).toInt()
-                      }
-                      wm.addView(targetView, targetParams)
-                      drag(targetView!!, targetParams!!, targetView!!, false)
-                      Toast.makeText(this, "גרור את הנקודה הירוקה בול על כפתור הרענון", Toast.LENGTH_LONG).show()
-                  } else {
-                      targetView?.let {
-                          val loc = IntArray(2)
-                          it.getLocationOnScreen(loc)
-                          Prefs.setTarget(this, loc[0] + half.toFloat(), loc[1] + half.toFloat())
-                          wm.removeView(it)
-                      }
-                      targetView = null; targetParams = null
-                      calibrating = false
-                      btn.text = "כיול מיקום"
-                      sizeRow.visibility = View.GONE
-                      Toast.makeText(this, "המיקום נשמר!", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              @SuppressLint("ClickableViewAccessibility")
-              private fun drag(v: View, lp: WindowManager.LayoutParams, root: View, save: Boolean) {
-                  var ix = 0; var iy = 0; var tx = 0f; var ty = 0f; var moved = false
-                  v.setOnTouchListener { target, e ->
-                      when (e.action) {
-                          MotionEvent.ACTION_DOWN -> { ix = lp.x; iy = lp.y; tx = e.rawX; ty = e.rawY; moved = false; true }
-                          MotionEvent.ACTION_MOVE -> {
-                              val dx = (e.rawX - tx).toInt(); val dy = (e.rawY - ty).toInt()
-                              if (kotlin.math.abs(dx) > 6 || kotlin.math.abs(dy) > 6) { moved = true; lp.x = ix + dx; lp.y = iy + dy; wm.updateViewLayout(root, lp) }
-                              true
-                          }
-                          MotionEvent.ACTION_UP -> { if (save) Prefs.setPanel(this, lp.x, lp.y); if (!moved) target.performClick(); true }
-                          else -> false
+                      // 4. Random 6.0 - 7.0 seconds wait
+                      val waitMs = Random.nextLong(6000L, 7001L)
+                      var slept = 0L
+                      while (slept < waitMs && isRunning.get()) {
+                          Thread.sleep(200L)
+                          slept += 200L
                       }
                   }
               }
 
               override fun onDestroy() {
-                  super.onDestroy(); running = false; handler.removeCallbacks(loop); executor.shutdownNow(); unregisterReceiver(screenOff)
-                  if (::view.isInitialized) wm.removeView(view); targetView?.let { wm.removeView(it) }
+                  isRunning.set(false)
+                  executor.shutdownNow()
+                  super.onDestroy()
               }
-              override fun onBind(i: Intent?): IBinder? = null
+
+              override fun onBind(intent: Intent?): IBinder? = null
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/daniel/autorefresh/MainActivity.kt
-          package com.daniel.autorefresh
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/MainActivity.kt
+          package com.dany.syshelper
           import android.Manifest
           import android.content.Intent
           import android.content.pm.PackageManager
-          import android.net.Uri
+          import android.graphics.Color
           import android.os.Build
           import android.os.Bundle
-          import android.provider.Settings
           import android.widget.*
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.app.ActivityCompat
@@ -524,10 +591,11 @@ jobs:
           import rikka.shizuku.Shizuku
 
           class MainActivity : AppCompatActivity() {
-              private val permListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+              private val cityCheckboxes = mutableMapOf<String, CheckBox>()
+              private val permListener = Shizuku.OnRequestPermissionResultListener { _, res ->
                   runOnUiThread {
-                      updateUI()
-                      if (grantResult == PackageManager.PERMISSION_GRANTED) Toast.makeText(this, "גישת Shizuku אושרה!", Toast.LENGTH_SHORT).show()
+                      updateUi()
+                      if (res == PackageManager.PERMISSION_GRANTED) Toast.makeText(this, "גישת Shizuku אושרה ✓", Toast.LENGTH_SHORT).show()
                   }
               }
 
@@ -535,43 +603,96 @@ jobs:
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
                   Shizuku.addRequestPermissionResultListener(permListener)
+
                   if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                       ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
                   }
-                  findViewById<Button>(R.id.btnOverlay).setOnClickListener {
-                      startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+
+                  val container = findViewById<LinearLayout>(R.id.citiesContainer)
+                  val savedCities = Prefs.getCities(this)
+                  for (city in Prefs.SHARON_CITIES) {
+                      val cb = CheckBox(this).apply {
+                          text = city
+                          setTextColor(Color.WHITE)
+                          isChecked = savedCities.contains(city)
+                      }
+                      cityCheckboxes[city] = cb
+                      container.addView(cb)
                   }
+
+                  findViewById<EditText>(R.id.etDest).setText(Prefs.getDestKeywords(this))
+                  findViewById<EditText>(R.id.etTimeWindows).setText(Prefs.getTimeWindows(this))
+                  findViewById<EditText>(R.id.etMinPrice).setText(Prefs.getMinPrice(this).toInt().toString())
+                  findViewById<EditText>(R.id.etQuota).setText(Prefs.getQuota(this).toString())
+                  findViewById<Switch>(R.id.swDryRun).isChecked = Prefs.isDryRun(this)
+                  findViewById<Switch>(R.id.swRejectStops).isChecked = Prefs.isRejectStops(this)
+
+                  when (Prefs.getPayMode(this)) {
+                      1 -> findViewById<RadioButton>(R.id.rbBusiness).isChecked = true
+                      2 -> findViewById<RadioButton>(R.id.rbMeter).isChecked = true
+                      else -> findViewById<RadioButton>(R.id.rbBoth).isChecked = true
+                  }
+
                   findViewById<Button>(R.id.btnShizuku).setOnClickListener {
-                      if (!ShizukuHelper.isAvailable()) {
-                          Toast.makeText(this, "פתח קודם את אפליקציית Shizuku ולחץ Start", Toast.LENGTH_LONG).show()
-                      } else if (ShizukuHelper.hasPermission()) {
-                          Toast.makeText(this, "גישת Shizuku כבר מאושרת ✓", Toast.LENGTH_SHORT).show()
-                      } else {
-                          Shizuku.requestPermission(100)
-                      }
+                      if (!ShizukuShell.isAvailable()) Toast.makeText(this, "הפעל קודם את אפליקציית Shizuku", Toast.LENGTH_LONG).show()
+                      else if (!ShizukuShell.hasPermission()) Shizuku.requestPermission(100)
+                      else Toast.makeText(this, "Shizuku כבר מאושר ✓", Toast.LENGTH_SHORT).show()
                   }
-                  findViewById<Button>(R.id.btnStartFloat).setOnClickListener {
-                      if (!Settings.canDrawOverlays(this) || !ShizukuHelper.hasPermission()) {
-                          Toast.makeText(this, "אשר קודם תצוגה מעל אפליקציות + Shizuku", Toast.LENGTH_LONG).show(); return@setOnClickListener
+
+                  findViewById<Button>(R.id.btnCalOverlay).setOnClickListener {
+                      Prefs.setRefreshPos(this, 110f, 240f)
+                      Toast.makeText(this, "מיקום רענון ברירת מחדל (שמאל למעלה) נשמר!", Toast.LENGTH_SHORT).show()
+                  }
+
+                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
+
+                  findViewById<Button>(R.id.btnStart).setOnClickListener {
+                      saveAll()
+                      if (!ShizukuShell.hasPermission()) {
+                          Toast.makeText(this, "אשר קודם את Shizuku למעלה", Toast.LENGTH_SHORT).show()
+                          return@setOnClickListener
                       }
-                      val i = Intent(this, FloatingControlService::class.java)
+                      val i = Intent(this, WorkerService::class.java)
                       if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-                      Toast.makeText(this, "הפאנל הצף (Shizuku) הופעל!", Toast.LENGTH_SHORT).show()
+                      updateUi()
+                      Toast.makeText(this, "השירות הופעל! עבור ל-GeeTaxi (ללא פאנל צף)", Toast.LENGTH_LONG).show()
+                  }
+
+                  findViewById<Button>(R.id.btnStop).setOnClickListener {
+                      stopService(Intent(this, WorkerService::class.java))
+                      updateUi()
                   }
               }
-              override fun onDestroy() {
-                  super.onDestroy()
-                  Shizuku.removeRequestPermissionResultListener(permListener)
+
+              private fun saveAll() {
+                  val selected = cityCheckboxes.filter { it.value.isChecked }.keys.toSet()
+                  Prefs.setCities(this, selected)
+                  Prefs.setDestKeywords(this, findViewById<EditText>(R.id.etDest).text.toString())
+                  Prefs.setTimeWindows(this, findViewById<EditText>(R.id.etTimeWindows).text.toString())
+                  val mode = when {
+                      findViewById<RadioButton>(R.id.rbBusiness).isChecked -> 1
+                      findViewById<RadioButton>(R.id.rbMeter).isChecked -> 2
+                      else -> 0
+                  }
+                  Prefs.setPayMode(this, mode)
+                  findViewById<EditText>(R.id.etMinPrice).text.toString().toDoubleOrNull()?.let { Prefs.setMinPrice(this, it) }
+                  findViewById<EditText>(R.id.etQuota).text.toString().toIntOrNull()?.let { Prefs.setQuota(this, it) }
+                  Prefs.setDryRun(this, findViewById<Switch>(R.id.swDryRun).isChecked)
+                  Prefs.setRejectStops(this, findViewById<Switch>(R.id.swRejectStops).isChecked)
               }
-              override fun onResume() { super.onResume(); updateUI() }
-              private fun updateUI() {
-                  findViewById<Button>(R.id.btnOverlay).text = if (Settings.canDrawOverlays(this)) "✓ תצוגה מעל אפליקציות מאושרת" else "1. אשר תצוגה מעל אפליקציות"
+
+              override fun onResume() { super.onResume(); updateUi() }
+              override fun onDestroy() { Shizuku.removeRequestPermissionResultListener(permListener); super.onDestroy() }
+
+              private fun updateUi() {
                   findViewById<Button>(R.id.btnShizuku).text = when {
-                      ShizukuHelper.hasPermission() -> "✓ גישת Shizuku מאושרת ופעילה"
-                      ShizukuHelper.isAvailable() -> "2. לחץ לאישור גישת Shizuku"
-                      else -> "2. Shizuku כבוי (הפעל אותו קודם)"
+                      ShizukuShell.hasPermission() -> "✓ גישת Shizuku מאושרת ופעילה"
+                      ShizukuShell.isAvailable() -> "1. לחץ לאישור גישת Shizuku"
+                      else -> "1. Shizuku כבוי (הפעל אותו קודם)"
                   }
-                  findViewById<TextView>(R.id.tvInterval).text = "טווח רענון פעיל: ${Prefs.fmtRange(this)} (אקראי)"
+                  findViewById<TextView>(R.id.tvStatus).text = if (WorkerService.isRunning.get()) {
+                      "סטטוס: פעיל (${if (Prefs.isDryRun(this)) "מצב בדיקה" else "אישור פעיל"})"
+                  } else "סטטוס: מושהה"
               }
           }
           EOF
@@ -585,5 +706,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DanielAutoRefresh-v2.1-Shizuku
+          name: SystemUtility-v3.0-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
