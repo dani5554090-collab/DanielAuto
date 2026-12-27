@@ -1,4 +1,4 @@
-name: Build System Utility v3.6 (Dual Refresh & Vanishing Target)
+name: Build System Utility v3.7 (Exact Coords & Popup Guard)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 16
-                  versionName = "3.6"
+                  versionCode = 17
+                  versionName = "3.7"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -132,9 +132,9 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.6" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.7" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="מיקום ידני/אוטומטי • נעלם ב-START • 6.0-6.5s" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="קואורדינטות מדויקות • הגנה מקופצות • 6.0-6.5s" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
                       android:text="1. אשר גישת Shizuku" android:layout_marginBottom="10dp" />
@@ -342,7 +342,6 @@ jobs:
               fun isRejectStops(c: Context): Boolean = p(c).getBoolean("reject_stops", true)
               fun setRejectStops(c: Context, v: Boolean) = p(c).edit().putBoolean("reject_stops", v).apply()
 
-              // מצב רענון: true = ידני (סמן מותאם), false = אוטומטי (ברירת מחדל)
               fun isManualRefreshMode(c: Context): Boolean = p(c).getBoolean("manual_refresh", false)
               fun setManualRefreshMode(c: Context, v: Boolean) = p(c).edit().putBoolean("manual_refresh", v).apply()
 
@@ -488,13 +487,15 @@ jobs:
                       setBackgroundColor(Color.parseColor("#2ECC71"))
                       setTextColor(Color.BLACK)
                       setOnClickListener {
-                          val p = targetParams
-                          if (p != null) {
-                              val cx = (p.x + currentSize / 2f)
-                              val cy = (p.y + currentSize / 2f)
+                          val v = targetView
+                          if (v != null) {
+                              val loc = IntArray(2)
+                              v.getLocationOnScreen(loc)
+                              val cx = loc[0] + currentSize / 2f
+                              val cy = loc[1] + currentSize / 2f
                               Prefs.setManualRefreshMode(this@OverlayService, true)
                               Prefs.setRefreshPos(this@OverlayService, cx, cy, currentSize)
-                              Toast.makeText(this@OverlayService, "מיקום נשמר: (${cx.toInt()}, ${cy.toInt()})", Toast.LENGTH_SHORT).show()
+                              Toast.makeText(this@OverlayService, "מיקום מסך מדויק נשמר: (${cx.toInt()}, ${cy.toInt()})", Toast.LENGTH_SHORT).show()
                           }
                           stopSelf()
                       }
@@ -783,7 +784,6 @@ jobs:
                       return START_NOT_STICKY
                   }
                   if (!isRunning.getAndSet(true)) {
-                      // סגירה מוחלטת של סמן הכיול ברגע שהשירות מופעל
                       stopService(Intent(this, OverlayService::class.java))
                       acceptedCount = 0
                       bookedMinutes.clear()
@@ -797,7 +797,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility v3.6")
+                      .setContentTitle("System Utility v3.7")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -830,10 +830,16 @@ jobs:
                           break
                       }
 
-                      ShizukuShell.tap(Prefs.getRefreshX(this), Prefs.getRefreshY(this))
-                      Thread.sleep(Random.nextLong(150L, 250L))
+                      // בדיקה מקדימה לפני הרענון: אם יש נסיעה אונליין קופצת על המסך, אל תלחץ רענון כדי לא לבטל אותה
+                      val preXml = ShizukuShell.dumpUiXml()
+                      val isPopupOnline = preXml != null && (preXml.contains("דחה") || preXml.contains("קבל נסיעה") || preXml.contains("קבל הזמנה"))
 
-                      val xml = ShizukuShell.dumpUiXml()
+                      if (!isPopupOnline) {
+                          ShizukuShell.tap(Prefs.getRefreshX(this), Prefs.getRefreshY(this))
+                          Thread.sleep(Random.nextLong(150L, 250L))
+                      }
+
+                      val xml = if (isPopupOnline) null else ShizukuShell.dumpUiXml()
                       if (xml != null) {
                           val nodes = UiParser.parseNodes(xml)
                           val fullTextRaw = nodes.joinToString(" | ") { it.text }
@@ -1134,5 +1140,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.6-Shizuku
+          name: SystemUtility-v3.7-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
