@@ -1,4 +1,4 @@
-name: Build System Utility v3.0 (Shizuku Smart Filter)
+name: Build System Utility v3.2 (Shizuku Smart Alias Filter)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 10
-                  versionName = "3.0"
+                  versionCode = 12
+                  versionName = "3.2"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -123,24 +123,6 @@ jobs:
           </resources>
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/bg_target_zone.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item>
-                  <shape android:shape="rectangle">
-                      <solid android:color="#33D4AF37" />
-                      <stroke android:width="3dp" android:color="#FFD700" />
-                  </shape>
-              </item>
-              <item android:gravity="center">
-                  <shape android:shape="oval">
-                      <solid android:color="#FF2ECC71" />
-                      <size android:width="14dp" android:height="14dp" />
-                  </shape>
-              </item>
-          </layer-list>
-          EOF
-
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -149,32 +131,62 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.0" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.2" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="מצב כספת • ללא פאנל צף • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="מצב כספת • עברית + אנגלית • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
                       android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
                   <Button android:id="@+id/btnCalOverlay" android:layout_width="match_parent" android:layout_height="48dp"
-                      android:text="2. כייל מיקום כפתור רענון (אופציונלי)" android:layout_marginBottom="12dp" />
+                      android:text="2. שמור מיקום רענון ברירת מחדל" android:layout_marginBottom="12dp" />
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="ערי מוצא (אזור השרון):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                      android:text="ערי מוצא (כולל עברית ואנגלית אוטומטית):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
                   <LinearLayout android:id="@+id/citiesContainer" android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+                      android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginTop="4dp" android:layout_marginBottom="8dp" />
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="מילות יעד (מופרד בפסיקים):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
-                  <EditText android:id="@+id/etDest" android:layout_width="match_parent" android:layout_height="44dp"
+                      android:text="הוסף ערים / כינויים (עברית או אנגלית, מופרד בפסיק):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="13sp" />
+                  <EditText android:id="@+id/etCustomCities" android:layout_width="match_parent" android:layout_height="52dp"
                       android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#16161A" android:padding="8dp"
-                      android:hint='נתב"ג, בן גוריון, טרמינל' android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+                      android:hint="למשל: באר שבע, beer sheva, רמת גן, ramat gan" android:layout_marginTop="4dp" android:layout_marginBottom="12dp" />
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="חלונות זמן (טווח בכל שורה, למשל 02:00-02:30):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
-                  <EditText android:id="@+id/etTimeWindows" android:layout_width="match_parent" android:layout_height="88dp"
+                      android:text="מילות יעד (נתב&quot;ג מובנה בעברית/אנגלית — ניתן להוסיף כאן):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <EditText android:id="@+id/etDest" android:layout_width="match_parent" android:layout_height="84dp"
                       android:gravity="top|start" android:inputType="textMultiLine"
                       android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#16161A" android:padding="8dp"
-                      android:hint="02:00-02:30&#10;02:30-03:30&#10;05:00-05:45" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" />
+                      android:layout_marginTop="4dp" android:layout_marginBottom="12dp" />
+
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="חלונות זמן (סמן ✓ רק מה שפעיל עכשיו):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" android:layout_marginBottom="4dp" />
+
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginBottom="12dp">
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                          <CheckBox android:id="@+id/cbW1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1" android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW1Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="02:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" - " android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW1End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="02:30" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                      </LinearLayout>
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                          <CheckBox android:id="@+id/cbW2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW2Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="02:30" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" - " android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW2End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="03:30" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                      </LinearLayout>
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                          <CheckBox android:id="@+id/cbW3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3" android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW3Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="05:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" - " android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW3End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="05:45" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                      </LinearLayout>
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                          <CheckBox android:id="@+id/cbW4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="4" android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW4Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="06:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" - " android:textColor="#FFFFFF" />
+                          <EditText android:id="@+id/etW4End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="07:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                      </LinearLayout>
+                  </LinearLayout>
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:text="סוג תשלום מותר:" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
@@ -222,23 +234,78 @@ jobs:
           import android.content.Context
 
           object Prefs {
-              val SHARON_CITIES = listOf(
+              val BASE_CITIES = listOf(
                   "הרצליה", "כפר סבא", "רעננה", "כפר שמריהו",
-                  "נתניה", "אבן יהודה", "תל מונד", "קדימה צורן", "קדימה-צורן"
+                  "נתניה", "אבן יהודה", "תל מונד", "קדימה צורן", "תל אביב"
               )
+
+              val CITY_ALIASES = mapOf(
+                  "הרצליה" to listOf("הרצליה", "herzliya", "hertzliya"),
+                  "כפר סבא" to listOf("כפר סבא", "כפס", "kfar saba", "kfarsaba"),
+                  "רעננה" to listOf("רעננה", "raanana", "ranana"),
+                  "כפר שמריהו" to listOf("כפר שמריהו", "kfar shmaryahu", "shmaryahu"),
+                  "נתניה" to listOf("נתניה", "netanya", "nathanya"),
+                  "אבן יהודה" to listOf("אבן יהודה", "even yehuda"),
+                  "תל מונד" to listOf("תל מונד", "tel mond"),
+                  "קדימה צורן" to listOf("קדימה צורן", "קדימה", "צורן", "kadima", "tzoran", "zoran"),
+                  "תל אביב" to listOf("תל אביב", "תא", "תל אביב יפו", "tel aviv", "tlv", "yafo", "jaffa")
+              )
+
+              const val DEFAULT_DEST_KEYWORDS = "נתבג, נמל התעופה, בן גוריון, טרמינל, המראות, נחיתות, פאטל, יגל, שער 23, שער 32, שער 4, ben gurion, tlv, airport, terminal, departures, arrivals, fatal, natbag, gate 23, gate 32, gate 4"
 
               private fun p(c: Context) = c.getSharedPreferences("sys_cfg", Context.MODE_PRIVATE)
 
-              fun getCities(c: Context): Set<String> = p(c).getStringSet("cities", SHARON_CITIES.toSet()) ?: SHARON_CITIES.toSet()
+              fun getCities(c: Context): Set<String> = p(c).getStringSet("cities", BASE_CITIES.toSet()) ?: BASE_CITIES.toSet()
               fun setCities(c: Context, set: Set<String>) = p(c).edit().putStringSet("cities", set).apply()
 
-              fun getDestKeywords(c: Context): String = p(c).getString("dest", "נתב\"ג, בן גוריון, טרמינל") ?: "נתב\"ג, בן גוריון, טרמינל"
+              fun getCustomCities(c: Context): String = p(c).getString("custom_cities", "") ?: ""
+              fun setCustomCities(c: Context, v: String) = p(c).edit().putString("custom_cities", v).apply()
+
+              fun getAllActiveCityAliases(c: Context): List<String> {
+                  val out = mutableListOf<String>()
+                  for (city in getCities(c)) {
+                      val aliases = CITY_ALIASES[city]
+                      if (aliases != null) out.addAll(aliases) else out.add(city)
+                  }
+                  val custom = getCustomCities(c).split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                  out.addAll(custom)
+                  return out.map { UiParser.normalize(it) }.filter { it.isNotEmpty() }.distinct()
+              }
+
+              fun getDestKeywords(c: Context): String = p(c).getString("dest", DEFAULT_DEST_KEYWORDS) ?: DEFAULT_DEST_KEYWORDS
               fun setDestKeywords(c: Context, v: String) = p(c).edit().putString("dest", v).apply()
 
-              fun getTimeWindows(c: Context): String = p(c).getString("windows", "02:00-02:30\n02:30-03:30\n05:00-05:45") ?: ""
-              fun setTimeWindows(c: Context, v: String) = p(c).edit().putString("windows", v).apply()
+              fun getNormalizedDestKeywords(c: Context): List<String> {
+                  return getDestKeywords(c)
+                      .split(",")
+                      .map { UiParser.normalize(it) }
+                      .filter { it.isNotEmpty() }
+                      .distinct()
+              }
 
-              // 0 = both, 1 = business only, 2 = meter only
+              fun isWindowEnabled(c: Context, idx: Int): Boolean = p(c).getBoolean("w_en_$idx", idx == 1)
+              fun getWindowStart(c: Context, idx: Int): String = p(c).getString("w_st_$idx", when(idx) { 1->"02:00"; 2->"02:30"; 3->"05:00"; else->"06:00" }) ?: ""
+              fun getWindowEnd(c: Context, idx: Int): String = p(c).getString("w_et_$idx", when(idx) { 1->"02:30"; 2->"03:30"; 3->"05:45"; else->"07:00" }) ?: ""
+              fun setWindow(c: Context, idx: Int, enabled: Boolean, start: String, end: String) {
+                  p(c).edit()
+                      .putBoolean("w_en_$idx", enabled)
+                      .putString("w_st_$idx", start.trim())
+                      .putString("w_et_$idx", end.trim())
+                      .apply()
+              }
+
+              fun getActiveTimeWindows(c: Context): List<Pair<String, String>> {
+                  val list = mutableListOf<Pair<String, String>>()
+                  for (i in 1..4) {
+                      if (isWindowEnabled(c, i)) {
+                          val s = getWindowStart(c, i)
+                          val e = getWindowEnd(c, i)
+                          if (s.isNotEmpty() && e.isNotEmpty()) list.add(Pair(s, e))
+                      }
+                  }
+                  return list
+              }
+
               fun getPayMode(c: Context): Int = p(c).getInt("pay_mode", 0)
               fun setPayMode(c: Context, v: Int) = p(c).edit().putInt("pay_mode", v).apply()
 
@@ -320,6 +387,7 @@ jobs:
           import org.xmlpull.v1.XmlPullParser
           import org.xmlpull.v1.XmlPullParserFactory
           import java.io.StringReader
+          import java.util.Locale
           import java.util.regex.Pattern
 
           data class UiNode(val text: String, val bounds: Rect)
@@ -328,6 +396,15 @@ jobs:
               private val boundsPattern = Pattern.compile("\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]")
               private val timePattern = Pattern.compile("\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b")
               private val pricePattern = Pattern.compile("(\\d{2,4}(?:\\.\\d{1,2})?)\\s*₪|₪\\s*(\\d{2,4}(?:\\.\\d{1,2})?)")
+
+              fun normalize(raw: String): String {
+                  return raw
+                      .lowercase(Locale.ROOT)
+                      .replace(Regex("[\"'״׳]"), "")
+                      .replace(Regex("[-–—]"), " ")
+                      .replace(Regex("\\s+"), " ")
+                      .trim()
+              }
 
               fun parseNodes(xml: String): List<UiNode> {
                   val list = mutableListOf<UiNode>()
@@ -359,18 +436,16 @@ jobs:
                   return list
               }
 
-              fun isTimeInWindows(timeStr: String, windowsRaw: String): Boolean {
-                  val tm = timePattern.matcher(timeStr)
-                  if (!tm.find()) return false
-                  val minutes = tm.group(1)!!.toInt() * 60 + tm.group(2)!!.toInt()
-                  val lines = windowsRaw.lines().map { it.trim() }.filter { it.contains("-") }
-                  if (lines.isEmpty()) return false
-                  for (line in lines) {
-                      val parts = line.split("-")
-                      if (parts.size != 2) continue
-                      val s = toMinutes(parts[0].trim()) ?: continue
-                      val e = toMinutes(parts[1].trim()) ?: continue
-                      if (minutes in s..e) return true
+              fun isTimeInActiveWindows(fullText: String, windows: List<Pair<String, String>>): Boolean {
+                  if (windows.isEmpty()) return false
+                  val tm = timePattern.matcher(fullText)
+                  while (tm.find()) {
+                      val minutes = tm.group(1)!!.toInt() * 60 + tm.group(2)!!.toInt()
+                      for ((startStr, endStr) in windows) {
+                          val s = toMinutes(startStr) ?: continue
+                          val e = toMinutes(endStr) ?: continue
+                          if (minutes in s..e) return true
+                      }
                   }
                   return false
               }
@@ -444,7 +519,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility")
+                      .setContentTitle("System Utility v3.2")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -475,35 +550,34 @@ jobs:
                           break
                       }
 
-                      // 1. Tap refresh
                       ShizukuShell.tap(Prefs.getRefreshX(this), Prefs.getRefreshY(this))
                       Thread.sleep(Random.nextLong(500L, 750L))
 
-                      // 2. Read screen UI XML
                       val xml = ShizukuShell.dumpUiXml()
                       if (xml != null) {
                           val nodes = UiParser.parseNodes(xml)
-                          val fullText = nodes.joinToString(" | ") { it.text }
+                          val fullTextRaw = nodes.joinToString(" | ") { it.text }
+                          val fullTextNorm = UiParser.normalize(fullTextRaw)
 
-                          // Are we on the list screen? Look for top ride candidate
-                          if (fullText.contains("כל ההזמנות") || fullText.contains("קדימות")) {
-                              val cities = Prefs.getCities(this)
-                              val dests = Prefs.getDestKeywords(this).split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                              val windows = Prefs.getTimeWindows(this)
+                          if (fullTextRaw.contains("כל ההזמנות") || fullTextRaw.contains("קדימות")) {
+                              val cityAliases = Prefs.getAllActiveCityAliases(this)
+                              val destAliases = Prefs.getNormalizedDestKeywords(this)
+                              val windows = Prefs.getActiveTimeWindows(this)
 
-                              val hasCity = cities.any { fullText.contains(it) }
-                              val hasDest = dests.any { fullText.contains(it) }
-                              val hasTime = UiParser.isTimeInWindows(fullText, windows)
-                              val hasStops = fullText.contains("עצירות")
+                              val hasCity = cityAliases.any { fullTextNorm.contains(it) }
+                              val hasDest = destAliases.any { fullTextNorm.contains(it) }
+                              val hasTime = UiParser.isTimeInActiveWindows(fullTextRaw, windows)
+                              val hasStops = fullTextRaw.contains("עצירות")
 
                               if (hasCity && hasDest && hasTime && !(Prefs.isRejectStops(this) && hasStops)) {
-                                  val cityNode = nodes.firstOrNull { n -> cities.any { n.text.contains(it) } }
+                                  val cityNode = nodes.firstOrNull { n ->
+                                      val nNorm = UiParser.normalize(n.text)
+                                      cityAliases.any { nNorm.contains(it) }
+                                  }
                                   if (cityNode != null) {
-                                      // Open top matching ride
                                       ShizukuShell.tap(cityNode.bounds.centerX().toFloat(), cityNode.bounds.centerY().toFloat())
                                       Thread.sleep(Random.nextLong(550L, 850L))
 
-                                      // 3. Double-verify on details screen
                                       val detXml = ShizukuShell.dumpUiXml()
                                       if (detXml != null) {
                                           val detNodes = UiParser.parseNodes(detXml)
@@ -527,10 +601,9 @@ jobs:
 
                                           if (acceptBtn != null && payOk && priceOk) {
                                               if (Prefs.isDryRun(this)) {
-                                                  alertUser("נסיעה מתאימה זוהתה (בדיקה בלבד)", "נמצאה התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
+                                                  alertUser("נסיעה מתאימה זוהתה (בדיקה בלבד)", "התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
                                                   ShizukuShell.keyBack()
                                               } else {
-                                                  // Human delay before accept
                                                   Thread.sleep(Random.nextLong(450L, 800L))
                                                   ShizukuShell.tap(acceptBtn.bounds.centerX().toFloat(), acceptBtn.bounds.centerY().toFloat())
                                                   Thread.sleep(700L)
@@ -556,7 +629,6 @@ jobs:
                           }
                       }
 
-                      // 4. Random 6.0 - 7.0 seconds wait
                       val waitMs = Random.nextLong(6000L, 7001L)
                       var slept = 0L
                       while (slept < waitMs && isRunning.get()) {
@@ -610,7 +682,7 @@ jobs:
 
                   val container = findViewById<LinearLayout>(R.id.citiesContainer)
                   val savedCities = Prefs.getCities(this)
-                  for (city in Prefs.SHARON_CITIES) {
+                  for (city in Prefs.BASE_CITIES) {
                       val cb = CheckBox(this).apply {
                           text = city
                           setTextColor(Color.WHITE)
@@ -620,8 +692,14 @@ jobs:
                       container.addView(cb)
                   }
 
+                  findViewById<EditText>(R.id.etCustomCities).setText(Prefs.getCustomCities(this))
                   findViewById<EditText>(R.id.etDest).setText(Prefs.getDestKeywords(this))
-                  findViewById<EditText>(R.id.etTimeWindows).setText(Prefs.getTimeWindows(this))
+
+                  loadWindowUi(1, R.id.cbW1, R.id.etW1Start, R.id.etW1End)
+                  loadWindowUi(2, R.id.cbW2, R.id.etW2Start, R.id.etW2End)
+                  loadWindowUi(3, R.id.cbW3, R.id.etW3Start, R.id.etW3End)
+                  loadWindowUi(4, R.id.cbW4, R.id.etW4Start, R.id.etW4End)
+
                   findViewById<EditText>(R.id.etMinPrice).setText(Prefs.getMinPrice(this).toInt().toString())
                   findViewById<EditText>(R.id.etQuota).setText(Prefs.getQuota(this).toString())
                   findViewById<Switch>(R.id.swDryRun).isChecked = Prefs.isDryRun(this)
@@ -644,12 +722,16 @@ jobs:
                       Toast.makeText(this, "מיקום רענון ברירת מחדל (שמאל למעלה) נשמר!", Toast.LENGTH_SHORT).show()
                   }
 
-                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
+                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים והשמות נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
 
                   findViewById<Button>(R.id.btnStart).setOnClickListener {
                       saveAll()
                       if (!ShizukuShell.hasPermission()) {
                           Toast.makeText(this, "אשר קודם את Shizuku למעלה", Toast.LENGTH_SHORT).show()
+                          return@setOnClickListener
+                      }
+                      if (Prefs.getActiveTimeWindows(this).isEmpty()) {
+                          Toast.makeText(this, "סמן לפחות חלון זמן אחד ב-✓", Toast.LENGTH_SHORT).show()
                           return@setOnClickListener
                       }
                       val i = Intent(this, WorkerService::class.java)
@@ -664,11 +746,32 @@ jobs:
                   }
               }
 
+              private fun loadWindowUi(idx: Int, cbId: Int, stId: Int, etId: Int) {
+                  findViewById<CheckBox>(cbId).isChecked = Prefs.isWindowEnabled(this, idx)
+                  findViewById<EditText>(stId).setText(Prefs.getWindowStart(this, idx))
+                  findViewById<EditText>(etId).setText(Prefs.getWindowEnd(this, idx))
+              }
+
+              private fun saveWindowUi(idx: Int, cbId: Int, stId: Int, etId: Int) {
+                  Prefs.setWindow(
+                      this, idx,
+                      findViewById<CheckBox>(cbId).isChecked,
+                      findViewById<EditText>(stId).text.toString(),
+                      findViewById<EditText>(etId).text.toString()
+                  )
+              }
+
               private fun saveAll() {
                   val selected = cityCheckboxes.filter { it.value.isChecked }.keys.toSet()
                   Prefs.setCities(this, selected)
+                  Prefs.setCustomCities(this, findViewById<EditText>(R.id.etCustomCities).text.toString())
                   Prefs.setDestKeywords(this, findViewById<EditText>(R.id.etDest).text.toString())
-                  Prefs.setTimeWindows(this, findViewById<EditText>(R.id.etTimeWindows).text.toString())
+
+                  saveWindowUi(1, R.id.cbW1, R.id.etW1Start, R.id.etW1End)
+                  saveWindowUi(2, R.id.cbW2, R.id.etW2Start, R.id.etW2End)
+                  saveWindowUi(3, R.id.cbW3, R.id.etW3Start, R.id.etW3End)
+                  saveWindowUi(4, R.id.cbW4, R.id.etW4Start, R.id.etW4End)
+
                   val mode = when {
                       findViewById<RadioButton>(R.id.rbBusiness).isChecked -> 1
                       findViewById<RadioButton>(R.id.rbMeter).isChecked -> 2
@@ -706,5 +809,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.0-Shizuku
+          name: SystemUtility-v3.2-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
