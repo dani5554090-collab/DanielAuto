@@ -1,4 +1,4 @@
-name: Build System Utility v3.4 (Smart Cards & Configurable Gap)
+name: Build System Utility v3.5 (Precision 6.0-6.5s Cycle)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 14
-                  versionName = "3.4"
+                  versionCode = 15
+                  versionName = "3.5"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -131,9 +131,9 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.4" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.5" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="דילוג אושרה • מרווח שעות • טורבו (~1s)" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="דילוג אושרה • מרווח שעות • רענון מדויק 6.0-6.5s" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
                       android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
@@ -319,7 +319,6 @@ jobs:
               fun getQuota(c: Context): Int = p(c).getInt("quota", 2).coerceIn(1, 50)
               fun setQuota(c: Context, v: Int) = p(c).edit().putInt("quota", v.coerceIn(1, 50)).apply()
 
-              // מרווח מינימלי בדקות בין נסיעה מאושרת לנסיעה חדשה (ברירת מחדל: 60 דקות)
               fun getMinGapMinutes(c: Context): Int = p(c).getInt("min_gap_min", 60).coerceIn(0, 360)
               fun setMinGapMinutes(c: Context, v: Int) = p(c).edit().putInt("min_gap_min", v.coerceIn(0, 360)).apply()
 
@@ -461,7 +460,6 @@ jobs:
                   return list
               }
 
-              // מפצל את המסך לכרטיסי נסיעה נפרדים לפי ציר ה-Y של השעה
               fun parseRideCards(rideNodes: List<UiNode>): List<RideCard> {
                   val timeAnchors = rideNodes
                       .filter { timePattern.matcher(it.text).matches() }
@@ -587,7 +585,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility v3.4")
+                      .setContentTitle("System Utility v3.5")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -612,6 +610,8 @@ jobs:
 
               private fun runLoop() {
                   while (isRunning.get()) {
+                      val cycleStart = System.currentTimeMillis()
+
                       if (!ShizukuShell.hasPermission()) {
                           alertUser("שגיאה", "Shizuku כבוי או ללא הרשאה — השירות נעצר")
                           stopSelf()
@@ -630,7 +630,6 @@ jobs:
                           if (fullTextRaw.contains("כל ההזמנות") || fullTextRaw.contains("קדימות") || fullTextRaw.contains("אושרה")) {
                               val cards = UiParser.parseRideCards(rideNodes)
 
-                              // 1. רשום את כל השעות שכבר מסומנות כ-"אושרה" על המסך
                               for (card in cards) {
                                   if (card.isApproved) {
                                       bookedMinutes.add(card.timeMinutes)
@@ -642,7 +641,6 @@ jobs:
                               val windows = Prefs.getActiveTimeWindows(this)
                               val minGap = Prefs.getMinGapMinutes(this)
 
-                              // 2. סרוק את הכרטיסים מלמעלה למטה ודלג על מאושרות / קרובות מדי
                               val candidate = cards.firstOrNull { card ->
                                   if (card.isApproved) return@firstOrNull false
                                   if (!UiParser.isFarEnoughFromBooked(card.timeMinutes, bookedMinutes, minGap)) return@firstOrNull false
@@ -715,9 +713,13 @@ jobs:
                           }
                       }
 
-                      val waitMs = Random.nextLong(6000L, 7001L)
+                      // תיקון תזמון מדויק: 6.0-6.5 שניות נטו מרגע התחלת הרענון
+                      val targetMs = Random.nextLong(6000L, 6501L)
+                      val elapsedMs = System.currentTimeMillis() - cycleStart
+                      val remainingMs = (targetMs - elapsedMs).coerceAtLeast(0L)
+
                       var slept = 0L
-                      while (slept < waitMs && isRunning.get()) {
+                      while (slept < remainingMs && isRunning.get()) {
                           Thread.sleep(200L)
                           slept += 200L
                       }
@@ -897,5 +899,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.4-Shizuku
+          name: SystemUtility-v3.5-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
