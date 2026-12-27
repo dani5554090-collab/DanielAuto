@@ -1,4 +1,4 @@
-name: Build System Utility v3.5 (Precision 6.0-6.5s Cycle)
+name: Build System Utility v3.6 (Dual Refresh & Vanishing Target)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 15
-                  versionName = "3.5"
+                  versionCode = 16
+                  versionName = "3.6"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -113,6 +113,7 @@ jobs:
                   <service android:name=".WorkerService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
                       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="System helper task" />
                   </service>
+                  <service android:name=".OverlayService" android:enabled="true" android:exported="false" />
               </application>
           </manifest>
           EOF
@@ -131,14 +132,27 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.5" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.6" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="דילוג אושרה • מרווח שעות • רענון מדויק 6.0-6.5s" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="מיקום ידני/אוטומטי • נעלם ב-START • 6.0-6.5s" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
-                      android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
+                      android:text="1. אשר גישת Shizuku" android:layout_marginBottom="10dp" />
+
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="מצב מיקום רענון:" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
+                  <RadioGroup android:id="@+id/rgRefreshMode" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:orientation="horizontal" android:layout_marginBottom="6dp">
+                      <RadioButton android:id="@+id/rbAutoRefresh" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="אוטומטי (ברירת מחדל)" android:textColor="#FFFFFF" />
+                      <RadioButton android:id="@+id/rbManualRefresh" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="שליטה ידנית (סמן)" android:textColor="#FFFFFF" android:layout_marginStart="12dp" />
+                  </RadioGroup>
+
                   <Button android:id="@+id/btnCalOverlay" android:layout_width="match_parent" android:layout_height="48dp"
-                      android:text="2. שמור מיקום רענון ברירת מחדל" android:layout_marginBottom="12dp" />
+                      android:text="2. פתח סמן מיקום (גרירה / הגדלה / הקטנה)" android:layout_marginBottom="4dp" />
+                  <TextView android:id="@+id/tvRefreshPos" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:text="מיקום שמור: (110, 240)" android:textColor="#AAAAAA" android:textSize="12sp" android:gravity="center" android:layout_marginBottom="12dp" />
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:text="ערי מוצא (כולל עברית ואנגלית אוטומטית):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" />
@@ -328,9 +342,205 @@ jobs:
               fun isRejectStops(c: Context): Boolean = p(c).getBoolean("reject_stops", true)
               fun setRejectStops(c: Context, v: Boolean) = p(c).edit().putBoolean("reject_stops", v).apply()
 
-              fun getRefreshX(c: Context): Float = p(c).getFloat("rx", 110f)
-              fun getRefreshY(c: Context): Float = p(c).getFloat("ry", 240f)
-              fun setRefreshPos(c: Context, x: Float, y: Float) = p(c).edit().putFloat("rx", x).putFloat("ry", y).apply()
+              // מצב רענון: true = ידני (סמן מותאם), false = אוטומטי (ברירת מחדל)
+              fun isManualRefreshMode(c: Context): Boolean = p(c).getBoolean("manual_refresh", false)
+              fun setManualRefreshMode(c: Context, v: Boolean) = p(c).edit().putBoolean("manual_refresh", v).apply()
+
+              fun getRefreshX(c: Context): Float = if (isManualRefreshMode(c)) p(c).getFloat("rx", 110f) else 110f
+              fun getRefreshY(c: Context): Float = if (isManualRefreshMode(c)) p(c).getFloat("ry", 240f) else 240f
+              fun getSavedManualX(c: Context): Float = p(c).getFloat("rx", 110f)
+              fun getSavedManualY(c: Context): Float = p(c).getFloat("ry", 240f)
+              fun getRefreshSize(c: Context): Int = p(c).getInt("r_size", 110).coerceIn(50, 260)
+
+              fun setRefreshPos(c: Context, x: Float, y: Float, size: Int = getRefreshSize(c)) {
+                  p(c).edit()
+                      .putFloat("rx", x)
+                      .putFloat("ry", y)
+                      .putInt("r_size", size.coerceIn(50, 260))
+                      .apply()
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/dany/syshelper/OverlayService.kt
+          package com.dany.syshelper
+          import android.app.Service
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
+          import android.os.IBinder
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
+          import android.widget.Button
+          import android.widget.LinearLayout
+          import android.widget.Toast
+
+          class OverlayService : Service() {
+              private var wm: WindowManager? = null
+              private var targetView: View? = null
+              private var controlView: LinearLayout? = null
+              private var targetParams: WindowManager.LayoutParams? = null
+              private var currentSize = 110
+
+              override fun onCreate() {
+                  super.onCreate()
+                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  currentSize = Prefs.getRefreshSize(this)
+                  showTarget()
+                  showControls()
+              }
+
+              private fun showTarget() {
+                  val circle = View(this).apply {
+                      background = GradientDrawable().apply {
+                          shape = GradientDrawable.OVAL
+                          setColor(Color.parseColor("#4400E676"))
+                          setStroke(5, Color.parseColor("#00E676"))
+                      }
+                  }
+
+                  val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                  } else {
+                      WindowManager.LayoutParams.TYPE_PHONE
+                  }
+
+                  val startX = (Prefs.getSavedManualX(this) - currentSize / 2f).toInt().coerceAtLeast(0)
+                  val startY = (Prefs.getSavedManualY(this) - currentSize / 2f).toInt().coerceAtLeast(0)
+
+                  val params = WindowManager.LayoutParams(
+                      currentSize,
+                      currentSize,
+                      type,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                      PixelFormat.TRANSLUCENT
+                  ).apply {
+                      gravity = Gravity.TOP or Gravity.START
+                      x = startX
+                      y = startY
+                  }
+
+                  circle.setOnTouchListener(object : View.OnTouchListener {
+                      private var initX = 0
+                      private var initY = 0
+                      private var touchX = 0f
+                      private var touchY = 0f
+
+                      override fun onTouch(v: View?, event: MotionEvent): Boolean {
+                          when (event.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  initX = params.x
+                                  initY = params.y
+                                  touchX = event.rawX
+                                  touchY = event.rawY
+                                  return true
+                              }
+                              MotionEvent.ACTION_MOVE -> {
+                                  params.x = initX + (event.rawX - touchX).toInt()
+                                  params.y = initY + (event.rawY - touchY).toInt()
+                                  try { wm?.updateViewLayout(circle, params) } catch (_: Exception) {}
+                                  return true
+                              }
+                          }
+                          return false
+                      }
+                  })
+
+                  targetView = circle
+                  targetParams = params
+                  wm?.addView(circle, params)
+              }
+
+              private fun resizeTarget(delta: Int) {
+                  val p = targetParams ?: return
+                  val v = targetView ?: return
+                  val oldCenterX = p.x + currentSize / 2
+                  val oldCenterY = p.y + currentSize / 2
+                  currentSize = (currentSize + delta).coerceIn(50, 260)
+                  p.width = currentSize
+                  p.height = currentSize
+                  p.x = (oldCenterX - currentSize / 2).coerceAtLeast(0)
+                  p.y = (oldCenterY - currentSize / 2).coerceAtLeast(0)
+                  try { wm?.updateViewLayout(v, p) } catch (_: Exception) {}
+              }
+
+              private fun showControls() {
+                  val bar = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      setBackgroundColor(Color.parseColor("#DD111115"))
+                      setPadding(12, 10, 12, 10)
+                  }
+
+                  val btnMinus = Button(this).apply {
+                      text = " - "
+                      setOnClickListener { resizeTarget(-16) }
+                  }
+                  val btnPlus = Button(this).apply {
+                      text = " + "
+                      setOnClickListener { resizeTarget(16) }
+                  }
+                  val btnSave = Button(this).apply {
+                      text = "שמור"
+                      setBackgroundColor(Color.parseColor("#2ECC71"))
+                      setTextColor(Color.BLACK)
+                      setOnClickListener {
+                          val p = targetParams
+                          if (p != null) {
+                              val cx = (p.x + currentSize / 2f)
+                              val cy = (p.y + currentSize / 2f)
+                              Prefs.setManualRefreshMode(this@OverlayService, true)
+                              Prefs.setRefreshPos(this@OverlayService, cx, cy, currentSize)
+                              Toast.makeText(this@OverlayService, "מיקום נשמר: (${cx.toInt()}, ${cy.toInt()})", Toast.LENGTH_SHORT).show()
+                          }
+                          stopSelf()
+                      }
+                  }
+                  val btnClose = Button(this).apply {
+                      text = "סגור"
+                      setBackgroundColor(Color.parseColor("#E74C3C"))
+                      setTextColor(Color.WHITE)
+                      setOnClickListener { stopSelf() }
+                  }
+
+                  bar.addView(btnMinus)
+                  bar.addView(btnPlus)
+                  bar.addView(btnSave)
+                  bar.addView(btnClose)
+
+                  val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                  } else {
+                      WindowManager.LayoutParams.TYPE_PHONE
+                  }
+
+                  val params = WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      type,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                      PixelFormat.TRANSLUCENT
+                  ).apply {
+                      gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                      y = 120
+                  }
+
+                  controlView = bar
+                  wm?.addView(bar, params)
+              }
+
+              override fun onDestroy() {
+                  try { targetView?.let { wm?.removeView(it) } } catch (_: Exception) {}
+                  try { controlView?.let { wm?.removeView(it) } } catch (_: Exception) {}
+                  targetView = null
+                  controlView = null
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
           }
           EOF
 
@@ -573,6 +783,8 @@ jobs:
                       return START_NOT_STICKY
                   }
                   if (!isRunning.getAndSet(true)) {
+                      // סגירה מוחלטת של סמן הכיול ברגע שהשירות מופעל
+                      stopService(Intent(this, OverlayService::class.java))
                       acceptedCount = 0
                       bookedMinutes.clear()
                       startForeground(1, buildNotif("פעיל • סורק (${if (Prefs.isDryRun(this)) "מצב בדיקה" else "אישור פעיל"}) • 0/${Prefs.getQuota(this)}"))
@@ -585,7 +797,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility v3.5")
+                      .setContentTitle("System Utility v3.6")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -713,7 +925,6 @@ jobs:
                           }
                       }
 
-                      // תיקון תזמון מדויק: 6.0-6.5 שניות נטו מרגע התחלת הרענון
                       val targetMs = Random.nextLong(6000L, 6501L)
                       val elapsedMs = System.currentTimeMillis() - cycleStart
                       val remainingMs = (targetMs - elapsedMs).coerceAtLeast(0L)
@@ -742,8 +953,10 @@ jobs:
           import android.content.Intent
           import android.content.pm.PackageManager
           import android.graphics.Color
+          import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.provider.Settings
           import android.widget.*
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.app.ActivityCompat
@@ -794,6 +1007,12 @@ jobs:
                   findViewById<Switch>(R.id.swDryRun).isChecked = Prefs.isDryRun(this)
                   findViewById<Switch>(R.id.swRejectStops).isChecked = Prefs.isRejectStops(this)
 
+                  if (Prefs.isManualRefreshMode(this)) {
+                      findViewById<RadioButton>(R.id.rbManualRefresh).isChecked = true
+                  } else {
+                      findViewById<RadioButton>(R.id.rbAutoRefresh).isChecked = true
+                  }
+
                   when (Prefs.getPayMode(this)) {
                       1 -> findViewById<RadioButton>(R.id.rbBusiness).isChecked = true
                       2 -> findViewById<RadioButton>(R.id.rbMeter).isChecked = true
@@ -807,14 +1026,26 @@ jobs:
                   }
 
                   findViewById<Button>(R.id.btnCalOverlay).setOnClickListener {
-                      Prefs.setRefreshPos(this, 110f, 240f)
-                      Toast.makeText(this, "מיקום רענון ברירת מחדל (שמאל למעלה) נשמר!", Toast.LENGTH_SHORT).show()
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                          Toast.makeText(this, "אשר הרשאת תצוגה מעל אפליקציות אחרות", Toast.LENGTH_LONG).show()
+                          startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                          return@setOnClickListener
+                      }
+                      Prefs.setManualRefreshMode(this, true)
+                      findViewById<RadioButton>(R.id.rbManualRefresh).isChecked = true
+                      startService(Intent(this, OverlayService::class.java))
+                      Toast.makeText(this, "הסמן נפתח! גרור לקצה כפתור הרענון ולחץ שמור", Toast.LENGTH_LONG).show()
                   }
 
-                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים והמרווח נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
+                  findViewById<Button>(R.id.btnSave).setOnClickListener {
+                      saveAll()
+                      updateUi()
+                      Toast.makeText(this, "ההגדרות ומצב הרענון נשמרו!", Toast.LENGTH_SHORT).show()
+                  }
 
                   findViewById<Button>(R.id.btnStart).setOnClickListener {
                       saveAll()
+                      stopService(Intent(this, OverlayService::class.java))
                       if (!ShizukuShell.hasPermission()) {
                           Toast.makeText(this, "אשר קודם את Shizuku למעלה", Toast.LENGTH_SHORT).show()
                           return@setOnClickListener
@@ -826,11 +1057,12 @@ jobs:
                       val i = Intent(this, WorkerService::class.java)
                       if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
                       updateUi()
-                      Toast.makeText(this, "השירות הופעל! עבור ל-GeeTaxi (ללא פאנל צף)", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "השירות הופעל! הסמן הוסתר לגמרי", Toast.LENGTH_LONG).show()
                   }
 
                   findViewById<Button>(R.id.btnStop).setOnClickListener {
                       stopService(Intent(this, WorkerService::class.java))
+                      stopService(Intent(this, OverlayService::class.java))
                       updateUi()
                   }
               }
@@ -851,6 +1083,7 @@ jobs:
               }
 
               private fun saveAll() {
+                  Prefs.setManualRefreshMode(this, findViewById<RadioButton>(R.id.rbManualRefresh).isChecked)
                   val selected = cityCheckboxes.filter { it.value.isChecked }.keys.toSet()
                   Prefs.setCities(this, selected)
                   Prefs.setCustomCities(this, findViewById<EditText>(R.id.etCustomCities).text.toString())
@@ -883,6 +1116,8 @@ jobs:
                       ShizukuShell.isAvailable() -> "1. לחץ לאישור גישת Shizuku"
                       else -> "1. Shizuku כבוי (הפעל אותו קודם)"
                   }
+                  val modeStr = if (Prefs.isManualRefreshMode(this)) "ידני" else "אוטומטי"
+                  findViewById<TextView>(R.id.tvRefreshPos).text = "מצב: $modeStr | מיקום לחיצה: (${Prefs.getRefreshX(this).toInt()}, ${Prefs.getRefreshY(this).toInt()}) | גודל: ${Prefs.getRefreshSize(this)}"
                   findViewById<TextView>(R.id.tvStatus).text = if (WorkerService.isRunning.get()) {
                       "סטטוס: פעיל (${if (Prefs.isDryRun(this)) "מצב בדיקה" else "אישור פעיל"})"
                   } else "סטטוס: מושהה"
@@ -899,5 +1134,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.5-Shizuku
+          name: SystemUtility-v3.6-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
