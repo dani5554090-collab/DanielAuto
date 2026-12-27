@@ -1,4 +1,4 @@
-name: Build System Utility v3.2 (Shizuku Smart Alias Filter)
+name: Build System Utility v3.3 (Fast Turbo & Smart Fix)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 12
-                  versionName = "3.2"
+                  versionCode = 13
+                  versionName = "3.3"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -131,9 +131,9 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.2" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.3" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="מצב כספת • עברית + אנגלית • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="מצב כספת • טורבו (~1s) • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
                       android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
@@ -159,14 +159,14 @@ jobs:
                       android:layout_marginTop="4dp" android:layout_marginBottom="12dp" />
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                      android:text="חלונות זמן (סמן ✓ רק מה שפעיל עכשיו):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" android:layout_marginBottom="4dp" />
+                      android:text="חלונות זמן (משמאל לימין: התחלה - סיום):" android:textColor="#FFD700" android:textStyle="bold" android:textSize="14sp" android:layout_marginBottom="4dp" />
 
-                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginBottom="12dp">
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#16161A" android:padding="8dp" android:layout_marginBottom="12dp" android:layoutDirection="ltr">
                       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
                           <CheckBox android:id="@+id/cbW1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1" android:textColor="#FFFFFF" />
-                          <EditText android:id="@+id/etW1Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="02:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <EditText android:id="@+id/etW1Start" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="01:00" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
                           <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" - " android:textColor="#FFFFFF" />
-                          <EditText android:id="@+id/etW1End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="02:30" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
+                          <EditText android:id="@+id/etW1End" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:hint="06:30" android:textColor="#FFFFFF" android:textColorHint="#777777" android:background="#222226" />
                       </LinearLayout>
                       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
                           <CheckBox android:id="@+id/cbW2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:textColor="#FFFFFF" />
@@ -239,6 +239,7 @@ jobs:
                   "נתניה", "אבן יהודה", "תל מונד", "קדימה צורן", "תל אביב"
               )
 
+              // הוסר הקיצור "תא" כדי שלא ייתפס בתוך המילה "תאריך"
               val CITY_ALIASES = mapOf(
                   "הרצליה" to listOf("הרצליה", "herzliya", "hertzliya"),
                   "כפר סבא" to listOf("כפר סבא", "כפס", "kfar saba", "kfarsaba"),
@@ -248,7 +249,7 @@ jobs:
                   "אבן יהודה" to listOf("אבן יהודה", "even yehuda"),
                   "תל מונד" to listOf("תל מונד", "tel mond"),
                   "קדימה צורן" to listOf("קדימה צורן", "קדימה", "צורן", "kadima", "tzoran", "zoran"),
-                  "תל אביב" to listOf("תל אביב", "תא", "תל אביב יפו", "tel aviv", "tlv", "yafo", "jaffa")
+                  "תל אביב" to listOf("תל אביב", "תל אביב יפו", "tel aviv", "tlv", "yafo", "jaffa")
               )
 
               const val DEFAULT_DEST_KEYWORDS = "נתבג, נמל התעופה, בן גוריון, טרמינל, המראות, נחיתות, פאטל, יגל, שער 23, שער 32, שער 4, ben gurion, tlv, airport, terminal, departures, arrivals, fatal, natbag, gate 23, gate 32, gate 4"
@@ -284,8 +285,8 @@ jobs:
               }
 
               fun isWindowEnabled(c: Context, idx: Int): Boolean = p(c).getBoolean("w_en_$idx", idx == 1)
-              fun getWindowStart(c: Context, idx: Int): String = p(c).getString("w_st_$idx", when(idx) { 1->"02:00"; 2->"02:30"; 3->"05:00"; else->"06:00" }) ?: ""
-              fun getWindowEnd(c: Context, idx: Int): String = p(c).getString("w_et_$idx", when(idx) { 1->"02:30"; 2->"03:30"; 3->"05:45"; else->"07:00" }) ?: ""
+              fun getWindowStart(c: Context, idx: Int): String = p(c).getString("w_st_$idx", when(idx) { 1->"01:00"; 2->"02:30"; 3->"05:00"; else->"06:00" }) ?: ""
+              fun getWindowEnd(c: Context, idx: Int): String = p(c).getString("w_et_$idx", when(idx) { 1->"06:30"; 2->"03:30"; 3->"05:45"; else->"07:00" }) ?: ""
               fun setWindow(c: Context, idx: Int, enabled: Boolean, start: String, end: String) {
                   p(c).edit()
                       .putBoolean("w_en_$idx", enabled)
@@ -375,7 +376,12 @@ jobs:
 
               fun keyBack(): Boolean = exec(arrayOf("input", "keyevent", "4")) != null
 
+              // קריאה מהירה ישירות דרך /dev/tty עם גיבוי אוטומטי לקובץ זמני
               fun dumpUiXml(): String? {
+                  val fast = exec(arrayOf("sh", "-c", "uiautomator dump /dev/tty 2>/dev/null"))
+                  if (!fast.isNullOrBlank() && fast.contains("<node")) {
+                      return fast
+                  }
                   return exec(arrayOf("sh", "-c", "uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1 && cat /data/local/tmp/u.xml"))
               }
           }
@@ -519,7 +525,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility v3.2")
+                      .setContentTitle("System Utility v3.3")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -551,32 +557,35 @@ jobs:
                       }
 
                       ShizukuShell.tap(Prefs.getRefreshX(this), Prefs.getRefreshY(this))
-                      Thread.sleep(Random.nextLong(500L, 750L))
+                      Thread.sleep(Random.nextLong(150L, 250L))
 
                       val xml = ShizukuShell.dumpUiXml()
                       if (xml != null) {
                           val nodes = UiParser.parseNodes(xml)
                           val fullTextRaw = nodes.joinToString(" | ") { it.text }
-                          val fullTextNorm = UiParser.normalize(fullTextRaw)
+                          val rideNodes = nodes.filter { it.bounds.centerY() > 450 }
+                          val rideTextRaw = rideNodes.joinToString(" | ") { it.text }
+                          val rideTextNorm = UiParser.normalize(rideTextRaw)
 
                           if (fullTextRaw.contains("כל ההזמנות") || fullTextRaw.contains("קדימות")) {
                               val cityAliases = Prefs.getAllActiveCityAliases(this)
                               val destAliases = Prefs.getNormalizedDestKeywords(this)
                               val windows = Prefs.getActiveTimeWindows(this)
 
-                              val hasCity = cityAliases.any { fullTextNorm.contains(it) }
-                              val hasDest = destAliases.any { fullTextNorm.contains(it) }
-                              val hasTime = UiParser.isTimeInActiveWindows(fullTextRaw, windows)
-                              val hasStops = fullTextRaw.contains("עצירות")
+                              val hasCity = cityAliases.any { rideTextNorm.contains(it) }
+                              val hasDest = destAliases.any { rideTextNorm.contains(it) }
+                              val hasTime = UiParser.isTimeInActiveWindows(rideTextRaw, windows)
+                              val hasStops = rideTextRaw.contains("עצירות")
 
                               if (hasCity && hasDest && hasTime && !(Prefs.isRejectStops(this) && hasStops)) {
-                                  val cityNode = nodes.firstOrNull { n ->
+                                  // הגבלת הלחיצה אך ורק לשורות נסיעה מתחת לפס הכפתורים העליון (Y > 450)
+                                  val cityNode = rideNodes.firstOrNull { n ->
                                       val nNorm = UiParser.normalize(n.text)
                                       cityAliases.any { nNorm.contains(it) }
                                   }
                                   if (cityNode != null) {
                                       ShizukuShell.tap(cityNode.bounds.centerX().toFloat(), cityNode.bounds.centerY().toFloat())
-                                      Thread.sleep(Random.nextLong(550L, 850L))
+                                      Thread.sleep(Random.nextLong(200L, 300L))
 
                                       val detXml = ShizukuShell.dumpUiXml()
                                       if (detXml != null) {
@@ -604,9 +613,9 @@ jobs:
                                                   alertUser("נסיעה מתאימה זוהתה (בדיקה בלבד)", "התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
                                                   ShizukuShell.keyBack()
                                               } else {
-                                                  Thread.sleep(Random.nextLong(450L, 800L))
+                                                  Thread.sleep(Random.nextLong(100L, 180L))
                                                   ShizukuShell.tap(acceptBtn.bounds.centerX().toFloat(), acceptBtn.bounds.centerY().toFloat())
-                                                  Thread.sleep(700L)
+                                                  Thread.sleep(350L)
                                                   val checkXml = ShizukuShell.dumpUiXml()
                                                   if (checkXml != null && checkXml.contains("קיבלת את ההזמנה")) {
                                                       acceptedCount++
@@ -809,5 +818,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.2-Shizuku
+          name: SystemUtility-v3.3-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
