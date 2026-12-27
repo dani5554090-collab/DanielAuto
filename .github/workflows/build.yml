@@ -1,4 +1,4 @@
-name: Build System Utility v3.3 (Fast Turbo & Smart Fix)
+name: Build System Utility v3.4 (Smart Cards & Configurable Gap)
 
 on:
   workflow_dispatch:
@@ -64,8 +64,8 @@ jobs:
                   applicationId = "com.dany.syshelper"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 13
-                  versionName = "3.3"
+                  versionCode = 14
+                  versionName = "3.4"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -131,9 +131,9 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="System Utility v3.3" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
+                      android:text="System Utility v3.4" android:textColor="#D4AF37" android:textSize="22sp" android:textStyle="bold" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-                      android:text="מצב כספת • טורבו (~1s) • Shizuku" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
+                      android:text="דילוג אושרה • מרווח שעות • טורבו (~1s)" android:textColor="#2ECC71" android:textSize="12sp" android:layout_marginBottom="14dp" />
 
                   <Button android:id="@+id/btnShizuku" android:layout_width="match_parent" android:layout_height="48dp"
                       android:text="1. אשר גישת Shizuku" android:layout_marginBottom="8dp" />
@@ -199,12 +199,16 @@ jobs:
 
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="10dp">
                       <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מחיר מינימום עסקי (₪):" android:textColor="#FFD700" android:textSize="13sp" />
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מחיר מינימום עסקי (₪):" android:textColor="#FFD700" android:textSize="12sp" />
                           <EditText android:id="@+id/etMinPrice" android:layout_width="match_parent" android:layout_height="44dp" android:inputType="numberDecimal" android:textColor="#FFFFFF" android:background="#16161A" android:padding="8dp" />
                       </LinearLayout>
-                      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="10dp">
-                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מכסת נסיעות לעצירה:" android:textColor="#FFD700" android:textSize="13sp" />
+                      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מכסת נסיעות:" android:textColor="#FFD700" android:textSize="12sp" />
                           <EditText android:id="@+id/etQuota" android:layout_width="match_parent" android:layout_height="44dp" android:inputType="number" android:textColor="#FFFFFF" android:background="#16161A" android:padding="8dp" />
+                      </LinearLayout>
+                      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
+                          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="מרווח (דקות):" android:textColor="#FFD700" android:textSize="12sp" />
+                          <EditText android:id="@+id/etMinGap" android:layout_width="match_parent" android:layout_height="44dp" android:inputType="number" android:textColor="#FFFFFF" android:background="#16161A" android:padding="8dp" />
                       </LinearLayout>
                   </LinearLayout>
 
@@ -239,7 +243,6 @@ jobs:
                   "נתניה", "אבן יהודה", "תל מונד", "קדימה צורן", "תל אביב"
               )
 
-              // הוסר הקיצור "תא" כדי שלא ייתפס בתוך המילה "תאריך"
               val CITY_ALIASES = mapOf(
                   "הרצליה" to listOf("הרצליה", "herzliya", "hertzliya"),
                   "כפר סבא" to listOf("כפר סבא", "כפס", "kfar saba", "kfarsaba"),
@@ -316,6 +319,10 @@ jobs:
               fun getQuota(c: Context): Int = p(c).getInt("quota", 2).coerceIn(1, 50)
               fun setQuota(c: Context, v: Int) = p(c).edit().putInt("quota", v.coerceIn(1, 50)).apply()
 
+              // מרווח מינימלי בדקות בין נסיעה מאושרת לנסיעה חדשה (ברירת מחדל: 60 דקות)
+              fun getMinGapMinutes(c: Context): Int = p(c).getInt("min_gap_min", 60).coerceIn(0, 360)
+              fun setMinGapMinutes(c: Context, v: Int) = p(c).edit().putInt("min_gap_min", v.coerceIn(0, 360)).apply()
+
               fun isDryRun(c: Context): Boolean = p(c).getBoolean("dry_run", true)
               fun setDryRun(c: Context, v: Boolean) = p(c).edit().putBoolean("dry_run", v).apply()
 
@@ -376,7 +383,6 @@ jobs:
 
               fun keyBack(): Boolean = exec(arrayOf("input", "keyevent", "4")) != null
 
-              // קריאה מהירה ישירות דרך /dev/tty עם גיבוי אוטומטי לקובץ זמני
               fun dumpUiXml(): String? {
                   val fast = exec(arrayOf("sh", "-c", "uiautomator dump /dev/tty 2>/dev/null"))
                   if (!fast.isNullOrBlank() && fast.contains("<node")) {
@@ -395,8 +401,21 @@ jobs:
           import java.io.StringReader
           import java.util.Locale
           import java.util.regex.Pattern
+          import kotlin.math.abs
 
           data class UiNode(val text: String, val bounds: Rect)
+
+          data class RideCard(
+              val timeMinutes: Int,
+              val timeText: String,
+              val rawText: String,
+              val normText: String,
+              val isApproved: Boolean,
+              val hasStops: Boolean,
+              val tapX: Float,
+              val tapY: Float,
+              val nodes: List<UiNode>
+          )
 
           object UiParser {
               private val boundsPattern = Pattern.compile("\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]")
@@ -442,18 +461,59 @@ jobs:
                   return list
               }
 
-              fun isTimeInActiveWindows(fullText: String, windows: List<Pair<String, String>>): Boolean {
-                  if (windows.isEmpty()) return false
-                  val tm = timePattern.matcher(fullText)
-                  while (tm.find()) {
-                      val minutes = tm.group(1)!!.toInt() * 60 + tm.group(2)!!.toInt()
-                      for ((startStr, endStr) in windows) {
-                          val s = toMinutes(startStr) ?: continue
-                          val e = toMinutes(endStr) ?: continue
-                          if (minutes in s..e) return true
+              // מפצל את המסך לכרטיסי נסיעה נפרדים לפי ציר ה-Y של השעה
+              fun parseRideCards(rideNodes: List<UiNode>): List<RideCard> {
+                  val timeAnchors = rideNodes
+                      .filter { timePattern.matcher(it.text).matches() }
+                      .sortedBy { it.bounds.centerY() }
+
+                  if (timeAnchors.isEmpty()) return emptyList()
+
+                  val cards = mutableListOf<RideCard>()
+                  for (i in timeAnchors.indices) {
+                      val anchor = timeAnchors[i]
+                      val topBound = anchor.bounds.top - 35
+                      val bottomBound = if (i + 1 < timeAnchors.size) {
+                          timeAnchors[i + 1].bounds.top - 35
+                      } else {
+                          Int.MAX_VALUE
                       }
+                      val group = rideNodes.filter { n ->
+                          val cy = n.bounds.centerY()
+                          cy in topBound until bottomBound
+                      }
+                      val rawText = group.joinToString(" | ") { it.text }
+                      val mins = toMinutes(anchor.text) ?: continue
+                      cards.add(
+                          RideCard(
+                              timeMinutes = mins,
+                              timeText = anchor.text,
+                              rawText = rawText,
+                              normText = normalize(rawText),
+                              isApproved = rawText.contains("אושרה"),
+                              hasStops = rawText.contains("עצירות"),
+                              tapX = anchor.bounds.centerX().toFloat(),
+                              tapY = (anchor.bounds.centerY() + 120).toFloat(),
+                              nodes = group
+                          )
+                      )
+                  }
+                  return cards
+              }
+
+              fun isMinutesInActiveWindows(minutes: Int, windows: List<Pair<String, String>>): Boolean {
+                  if (windows.isEmpty()) return false
+                  for ((startStr, endStr) in windows) {
+                      val s = toMinutes(startStr) ?: continue
+                      val e = toMinutes(endStr) ?: continue
+                      if (minutes in s..e) return true
                   }
                   return false
+              }
+
+              fun isFarEnoughFromBooked(candidateMin: Int, bookedMinutes: Set<Int>, minGapMin: Int): Boolean {
+                  if (minGapMin <= 0 || bookedMinutes.isEmpty()) return true
+                  return bookedMinutes.all { booked -> abs(candidateMin - booked) >= minGapMin }
               }
 
               private fun toMinutes(hhmm: String): Int? {
@@ -498,6 +558,7 @@ jobs:
 
               private val executor = Executors.newSingleThreadExecutor()
               private var acceptedCount = 0
+              private val bookedMinutes = mutableSetOf<Int>()
 
               override fun onCreate() {
                   super.onCreate()
@@ -515,6 +576,7 @@ jobs:
                   }
                   if (!isRunning.getAndSet(true)) {
                       acceptedCount = 0
+                      bookedMinutes.clear()
                       startForeground(1, buildNotif("פעיל • סורק (${if (Prefs.isDryRun(this)) "מצב בדיקה" else "אישור פעיל"}) • 0/${Prefs.getQuota(this)}"))
                       executor.execute { runLoop() }
                   }
@@ -525,7 +587,7 @@ jobs:
                   val stopIntent = Intent(this, WorkerService::class.java).apply { action = ACTION_STOP }
                   val piStop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                   return NotificationCompat.Builder(this, CH_ID)
-                      .setContentTitle("System Utility v3.3")
+                      .setContentTitle("System Utility v3.4")
                       .setContentText(text)
                       .setSmallIcon(android.R.drawable.ic_menu_manage)
                       .addAction(android.R.drawable.ic_media_pause, "STOP", piStop)
@@ -564,74 +626,89 @@ jobs:
                           val nodes = UiParser.parseNodes(xml)
                           val fullTextRaw = nodes.joinToString(" | ") { it.text }
                           val rideNodes = nodes.filter { it.bounds.centerY() > 450 }
-                          val rideTextRaw = rideNodes.joinToString(" | ") { it.text }
-                          val rideTextNorm = UiParser.normalize(rideTextRaw)
 
-                          if (fullTextRaw.contains("כל ההזמנות") || fullTextRaw.contains("קדימות")) {
+                          if (fullTextRaw.contains("כל ההזמנות") || fullTextRaw.contains("קדימות") || fullTextRaw.contains("אושרה")) {
+                              val cards = UiParser.parseRideCards(rideNodes)
+
+                              // 1. רשום את כל השעות שכבר מסומנות כ-"אושרה" על המסך
+                              for (card in cards) {
+                                  if (card.isApproved) {
+                                      bookedMinutes.add(card.timeMinutes)
+                                  }
+                              }
+
                               val cityAliases = Prefs.getAllActiveCityAliases(this)
                               val destAliases = Prefs.getNormalizedDestKeywords(this)
                               val windows = Prefs.getActiveTimeWindows(this)
+                              val minGap = Prefs.getMinGapMinutes(this)
 
-                              val hasCity = cityAliases.any { rideTextNorm.contains(it) }
-                              val hasDest = destAliases.any { rideTextNorm.contains(it) }
-                              val hasTime = UiParser.isTimeInActiveWindows(rideTextRaw, windows)
-                              val hasStops = rideTextRaw.contains("עצירות")
+                              // 2. סרוק את הכרטיסים מלמעלה למטה ודלג על מאושרות / קרובות מדי
+                              val candidate = cards.firstOrNull { card ->
+                                  if (card.isApproved) return@firstOrNull false
+                                  if (!UiParser.isFarEnoughFromBooked(card.timeMinutes, bookedMinutes, minGap)) return@firstOrNull false
+                                  if (Prefs.isRejectStops(this) && card.hasStops) return@firstOrNull false
+                                  if (!UiParser.isMinutesInActiveWindows(card.timeMinutes, windows)) return@firstOrNull false
+                                  val hasCity = cityAliases.any { card.normText.contains(it) }
+                                  val hasDest = destAliases.any { card.normText.contains(it) }
+                                  hasCity && hasDest
+                              }
 
-                              if (hasCity && hasDest && hasTime && !(Prefs.isRejectStops(this) && hasStops)) {
-                                  // הגבלת הלחיצה אך ורק לשורות נסיעה מתחת לפס הכפתורים העליון (Y > 450)
-                                  val cityNode = rideNodes.firstOrNull { n ->
+                              if (candidate != null) {
+                                  val cityNode = candidate.nodes.firstOrNull { n ->
                                       val nNorm = UiParser.normalize(n.text)
                                       cityAliases.any { nNorm.contains(it) }
                                   }
-                                  if (cityNode != null) {
-                                      ShizukuShell.tap(cityNode.bounds.centerX().toFloat(), cityNode.bounds.centerY().toFloat())
-                                      Thread.sleep(Random.nextLong(200L, 300L))
+                                  val tx = cityNode?.bounds?.centerX()?.toFloat() ?: candidate.tapX
+                                  val ty = cityNode?.bounds?.centerY()?.toFloat() ?: candidate.tapY
 
-                                      val detXml = ShizukuShell.dumpUiXml()
-                                      if (detXml != null) {
-                                          val detNodes = UiParser.parseNodes(detXml)
-                                          val detText = detNodes.joinToString(" | ") { it.text }
-                                          val isBusiness = detText.contains("חשבון עסקי")
-                                          val isMeter = detText.contains("על פי המונה")
-                                          val acceptBtn = UiParser.findNodeContaining(detNodes, "קבלת ההזמנה")
+                                  ShizukuShell.tap(tx, ty)
+                                  Thread.sleep(Random.nextLong(200L, 300L))
 
-                                          val payMode = Prefs.getPayMode(this)
-                                          val payOk = when (payMode) {
-                                              1 -> isBusiness
-                                              2 -> isMeter
-                                              else -> isBusiness || isMeter
-                                          }
-                                          val price = UiParser.extractPrice(detText)
-                                          val priceOk = if (isBusiness) {
-                                              price != null && price >= Prefs.getMinPrice(this)
+                                  val detXml = ShizukuShell.dumpUiXml()
+                                  if (detXml != null) {
+                                      val detNodes = UiParser.parseNodes(detXml)
+                                      val detText = detNodes.joinToString(" | ") { it.text }
+                                      val isBusiness = detText.contains("חשבון עסקי")
+                                      val isMeter = detText.contains("על פי המונה")
+                                      val acceptBtn = UiParser.findNodeContaining(detNodes, "קבלת ההזמנה")
+
+                                      val payMode = Prefs.getPayMode(this)
+                                      val payOk = when (payMode) {
+                                          1 -> isBusiness
+                                          2 -> isMeter
+                                          else -> isBusiness || isMeter
+                                      }
+                                      val price = UiParser.extractPrice(detText)
+                                      val priceOk = if (isBusiness) {
+                                          price != null && price >= Prefs.getMinPrice(this)
+                                      } else {
+                                          true
+                                      }
+
+                                      if (acceptBtn != null && payOk && priceOk) {
+                                          if (Prefs.isDryRun(this)) {
+                                              alertUser("נסיעה מתאימה (${candidate.timeText}) - בדיקה", "התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
+                                              ShizukuShell.keyBack()
                                           } else {
-                                              true
-                                          }
-
-                                          if (acceptBtn != null && payOk && priceOk) {
-                                              if (Prefs.isDryRun(this)) {
-                                                  alertUser("נסיעה מתאימה זוהתה (בדיקה בלבד)", "התאמה מלאה! סוג: ${if (isBusiness) "עסקי ($price ₪)" else "מונה"}. מצב בדיקה דולק — לא אושרה.")
-                                                  ShizukuShell.keyBack()
-                                              } else {
-                                                  Thread.sleep(Random.nextLong(100L, 180L))
-                                                  ShizukuShell.tap(acceptBtn.bounds.centerX().toFloat(), acceptBtn.bounds.centerY().toFloat())
-                                                  Thread.sleep(350L)
-                                                  val checkXml = ShizukuShell.dumpUiXml()
-                                                  if (checkXml != null && checkXml.contains("קיבלת את ההזמנה")) {
-                                                      acceptedCount++
-                                                      alertUser("נסיעה אושרה ($acceptedCount/${Prefs.getQuota(this)})", if (isBusiness) "עסקי: $price ₪" else "על פי המונה")
-                                                      updateStatus("פעיל • אושרו $acceptedCount/${Prefs.getQuota(this)}")
-                                                      if (acceptedCount >= Prefs.getQuota(this)) {
-                                                          alertUser("המכסה הושלמה!", "אושרו $acceptedCount נסיעות — השירות נעצר אוטומטית.")
-                                                          stopSelf()
-                                                          break
-                                                      }
+                                              Thread.sleep(Random.nextLong(100L, 180L))
+                                              ShizukuShell.tap(acceptBtn.bounds.centerX().toFloat(), acceptBtn.bounds.centerY().toFloat())
+                                              Thread.sleep(350L)
+                                              val checkXml = ShizukuShell.dumpUiXml()
+                                              if (checkXml != null && checkXml.contains("קיבלת את ההזמנה")) {
+                                                  acceptedCount++
+                                                  bookedMinutes.add(candidate.timeMinutes)
+                                                  alertUser("נסיעה אושרה (${candidate.timeText}) $acceptedCount/${Prefs.getQuota(this)}", if (isBusiness) "עסקי: $price ₪" else "על פי המונה")
+                                                  updateStatus("פעיל • אושרו $acceptedCount/${Prefs.getQuota(this)}")
+                                                  if (acceptedCount >= Prefs.getQuota(this)) {
+                                                      alertUser("המכסה הושלמה!", "אושרו $acceptedCount נסיעות — השירות נעצר אוטומטית.")
+                                                      stopSelf()
+                                                      break
                                                   }
-                                                  ShizukuShell.keyBack()
                                               }
-                                          } else {
                                               ShizukuShell.keyBack()
                                           }
+                                      } else {
+                                          ShizukuShell.keyBack()
                                       }
                                   }
                               }
@@ -711,6 +788,7 @@ jobs:
 
                   findViewById<EditText>(R.id.etMinPrice).setText(Prefs.getMinPrice(this).toInt().toString())
                   findViewById<EditText>(R.id.etQuota).setText(Prefs.getQuota(this).toString())
+                  findViewById<EditText>(R.id.etMinGap).setText(Prefs.getMinGapMinutes(this).toString())
                   findViewById<Switch>(R.id.swDryRun).isChecked = Prefs.isDryRun(this)
                   findViewById<Switch>(R.id.swRejectStops).isChecked = Prefs.isRejectStops(this)
 
@@ -731,7 +809,7 @@ jobs:
                       Toast.makeText(this, "מיקום רענון ברירת מחדל (שמאל למעלה) נשמר!", Toast.LENGTH_SHORT).show()
                   }
 
-                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים והשמות נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
+                  findViewById<Button>(R.id.btnSave).setOnClickListener { saveAll(); Toast.makeText(this, "הכללים והמרווח נשמרו בהצלחה!", Toast.LENGTH_SHORT).show() }
 
                   findViewById<Button>(R.id.btnStart).setOnClickListener {
                       saveAll()
@@ -789,6 +867,7 @@ jobs:
                   Prefs.setPayMode(this, mode)
                   findViewById<EditText>(R.id.etMinPrice).text.toString().toDoubleOrNull()?.let { Prefs.setMinPrice(this, it) }
                   findViewById<EditText>(R.id.etQuota).text.toString().toIntOrNull()?.let { Prefs.setQuota(this, it) }
+                  findViewById<EditText>(R.id.etMinGap).text.toString().toIntOrNull()?.let { Prefs.setMinGapMinutes(this, it) }
                   Prefs.setDryRun(this, findViewById<Switch>(R.id.swDryRun).isChecked)
                   Prefs.setRejectStops(this, findViewById<Switch>(R.id.swRejectStops).isChecked)
               }
@@ -818,5 +897,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SystemUtility-v3.3-Shizuku
+          name: SystemUtility-v3.4-Shizuku
           path: app/build/outputs/apk/debug/app-debug.apk
